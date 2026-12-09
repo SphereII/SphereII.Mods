@@ -78,6 +78,7 @@ namespace Harmony.EntityAlive
                 if (!__instance.IsSleeping || __instance.IsDead()) return;
                 if (__instance.physicsHeight >= 1f || __instance.physicsBaseHeight < 1f) return;
                 if (__instance.IsWalkTypeACrawl()) return;
+                if (__instance.physicsCapsuleCollider == null) return; // PhysicsSetHeight dereferences it
 
                 try
                 {

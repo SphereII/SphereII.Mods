@@ -8,7 +8,8 @@ using Mono.Cecil;
 namespace GameVersionReader
 {
     // Stamps the topmost "Version:" changelog entry in a ReadMe.md with the
-    // 7 Days To Die version it was built against, read out of Assembly-CSharp.dll.
+    // 7 Days To Die version it was built against, read out of Assembly-CSharp.dll, and with
+    // --mod-version, the mod version just built (see StampModVersion).
     // Invoked from the 0-SCore post-build event; never fails the build.
     internal static class Program
     {
@@ -21,16 +22,31 @@ namespace GameVersionReader
 
         private static int Main(string[] args)
         {
-            if (args.Length < 1)
+            // --mod-version=<x> is a switch rather than a position, so the optional game install
+            // path keeps its place.
+            string modVersion = null;
+            var positional = new System.Collections.Generic.List<string>();
+            foreach (var arg in args)
             {
-                Console.Error.WriteLine("Usage: GameVersionReader <ReadMe.md path> [game install path]");
+                if (arg.StartsWith(ModVersionSwitch, StringComparison.OrdinalIgnoreCase))
+                    modVersion = arg.Substring(ModVersionSwitch.Length).Trim();
+                else
+                    positional.Add(arg);
+            }
+
+            if (positional.Count < 1)
+            {
+                Console.Error.WriteLine("Usage: GameVersionReader <ReadMe.md path> [game install path] [--mod-version=<version>]");
                 return 0;
             }
 
-            string readmePath = args[0];
-            string gameInstallPath = args.Length > 1 && !string.IsNullOrWhiteSpace(args[1])
-                ? args[1]
+            string readmePath = positional[0];
+            string gameInstallPath = positional.Count > 1 && !string.IsNullOrWhiteSpace(positional[1])
+                ? positional[1]
                 : DefaultGameInstallPath;
+
+            if (!string.IsNullOrEmpty(modVersion))
+                StampModVersion(readmePath, modVersion);
 
             string dllPath = Path.Combine(gameInstallPath, "7DaysToDie_Data", "Managed", "Assembly-CSharp.dll");
 
@@ -43,6 +59,67 @@ namespace GameVersionReader
 
             StampReadme(readmePath, version);
             return 0;
+        }
+
+        private const string ModVersionSwitch = "--mod-version=";
+
+        private static readonly Regex VersionLinePattern = new Regex(@"^Version:\s*(?<version>\S+)\s*$");
+
+        // Labels the topmost "Version:" changelog entry with the mod version just built.
+        // An entry whose version is already a git tag has been released: it is left as it is, and a
+        // new entry is started above it for the changes that follow. Any other entry is still being
+        // written, so it takes the new number.
+        private static void StampModVersion(string readmePath, string modVersion)
+        {
+            if (!File.Exists(readmePath))
+                return;
+
+            string text = File.ReadAllText(readmePath).Replace("\r\n", "\n");
+            var lines = text.Split('\n').ToList();
+
+            int versionIndex = lines.FindIndex(l => l.TrimStart().StartsWith("Version:"));
+            if (versionIndex < 0)
+                return;
+
+            var match = VersionLinePattern.Match(lines[versionIndex].Trim());
+            string current = match.Success ? match.Groups["version"].Value : "";
+            if (current == modVersion)
+                return;
+
+            string versionLine = "Version: " + modVersion;
+            if (current != "" && IsReleased(readmePath, current))
+                lines.InsertRange(versionIndex, new[] { versionLine, "" });
+            else
+                lines[versionIndex] = versionLine;
+
+            File.WriteAllText(readmePath, string.Join("\n", lines), new UTF8Encoding(true));
+        }
+
+        // True when a git tag of that name exists in the ReadMe's repository. If git can't be asked,
+        // the entry is treated as unreleased: relabelling it is recoverable, while starting a new
+        // entry on every build would not be.
+        private static bool IsReleased(string readmePath, string version)
+        {
+            try
+            {
+                var startInfo = new System.Diagnostics.ProcessStartInfo("git", $"tag --list \"{version}\"")
+                {
+                    WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(readmePath)),
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                using var process = System.Diagnostics.Process.Start(startInfo);
+                string output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit(10000);
+                return process.ExitCode == 0 && output.Trim() == version;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"GameVersionReader: could not ask git whether {version} is released: {ex.Message}");
+                return false;
+            }
         }
 
         private static string GetGameVersion(string strFolder)

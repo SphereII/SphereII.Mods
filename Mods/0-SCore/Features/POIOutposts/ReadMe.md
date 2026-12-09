@@ -57,12 +57,14 @@ POIs.
 ## Making the settler a trader
 
 SCore NPCs are traders underneath, so all the settler needs is a `trader_info` with some stock and
-a dialog that opens it:
+a dialog that opens it. The `trader_info` id must be 0-255, because the game keeps traders in a
+256-slot array. A higher id stops the whole traders.xml from loading, so no trader in the game gets
+stock. Vanilla uses 1-10; pick a free id that other mods don't use:
 
 ```xml
 <!-- traders.xml -->
 <append xpath="/traders">
-    <trader_info id="6500" reset_interval="1" allow_sell="true">
+    <trader_info id="250" reset_interval="1" allow_sell="true">
         <trader_items>
             <item group="cannedfood" count="2,4"/>
             <item group="medicine" count="1,3"/>
@@ -74,7 +76,7 @@ a dialog that opens it:
 <!-- npc.xml -->
 <append xpath="/npc">
     <npc_info id="npcOutpostTrader" name="Outpost Trader" faction="whiteriver" stance="Like"
-              dialog_id="OutpostTrader" trader_id="6500"/>
+              dialog_id="OutpostTrader" trader_id="250"/>
 </append>
 
 <!-- dialogs.xml -->
@@ -118,7 +120,7 @@ The server log lines start with `[SCore] POIOutposts:`.
 The [`SphereII Quest Examples`](../../../SphereII%20Quest%20Examples/README.md) modlet has `test_rescue_outpost`: the marker rescue quest (`test_rescue_captive_marker`)
 plus `ConvertPOISDX`. Its outpost, `cabin_01_outpost`, is `cabin_01` with steel walls, a vault door
 and no sleepers, and its chairs are `outpostSettlerMarker` blocks. The settler, `npcOutpostTraderTest`,
-is the SDCS test baker with a small trader stock (`trader_info` 6500).
+is the SDCS test baker with a small trader stock (`trader_info` 250).
 
 1. `givequest test_rescue_outpost`, and do the rescue as usual.
 2. Walk the captive out of the cabin, then turn the quest in (talk to any NPC; `givequest` quests

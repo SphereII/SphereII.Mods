@@ -1,4 +1,4 @@
-﻿<configs>
+<configs>
     <include filename="Blocks/PortalBlocks.xml" />
     <include filename="Blocks/DropBoxBlocks.xml" />
     <include filename="Blocks/CaveBlocks.xml" />
@@ -82,6 +82,11 @@
             <property class="ItemDegradation">
                 <property name="BrokenTint" value="210,0,0" />
                 <property name="RepairModsWithItem" value="true" />
+                <!-- Workstation tools with DegradationMaxUse. false: with the window open, every degradable tool in the
+                     tool slots wears on every craft (with it closed, only the recipe's craft_tool does), and any fully
+                     worn tool stops crafting. true: only the tool the recipe needs wears or stops crafting, open or
+                     closed, so a recipe with no craft_tool wears nothing. -->
+                <property name="RecipeToolOnly" value="false" />
             </property>
             
             <property class="AdvancedLockpicking">
@@ -406,6 +411,59 @@
                 
                 <property name="BlockTimeToJump" value="0.19"/>
                 <property name="BlockedTime" value="0.2"/>
+
+                <!-- In-game hours after a dismissal before the NPC takes a paid hire again (hire popup,
+                     "Hire" command). Stops dismiss-and-re-hire resetting what a hire carries. 0 disables. -->
+                <property name="RehireCooldownHours" value="0"/>
+
+                <!--
+                    NPC behaviour fixes. Each one fixes a real problem, but changes how every SCore
+                    NPC behaves, so each can be switched per mod. See Scripts/Entities/NPCFixSettings.cs.
+                -->
+                <!-- Near a trader, the base game deletes an NPC when another of the same class with a
+                     lower id stands within 10 m (two hires of one class lose one). Skips that check on
+                     SCore NPCs that keep no trader hours; real traders keep it. -->
+                <property name="SkipTraderAreaCheck" value="true"/>
+                <!-- The trader tick turns the oversized root box collider back on every tick, so hits
+                     land beside the body. Drops it once the NPC's body-part colliders exist (a model
+                     without them keeps it). Test with your NPC models. -->
+                <property name="DropRootHitBox" value="true"/>
+                <!-- Multiplayer clients: a repeated spawn for an id still registered threw and left a
+                     frozen copy. Replaces the stale copy instead. Every entity type except players. -->
+                <property name="FixDuplicateSpawn" value="true"/>
+                <!-- Hired NPCs keep their own class walk speed instead of copying the leader's
+                     (the player's is 1.0). Packs tuned around the copy may want it off. -->
+                <property name="KeepClassSpeedOnHire" value="false"/>
+                <!-- InWeaponRange / NotInWeaponRange use a melee weapon's real reach (its MaxRange
+                     passive, as the swing does) instead of the shared Range field (1.5 m before the
+                     first swing, then the last swinger's value). Changes melee distances. -->
+                <property name="UseMeleeMaxRange" value="false"/>
+                <!-- EnemyNotNear / EnemyNotNearV4 ignore enemies still asleep, so a sleeping zombie
+                     does not freeze an NPC's non-combat actions. A consideration's own
+                     ignore_sleepers="true|false" overrides this. -->
+                <property name="IgnoreSleepingEnemies" value="false"/>
+                <!-- The target health bar shows an SCore NPC's own name instead of its class name. -->
+                <property name="TargetBarShowsNPCName" value="false"/>
+                <!-- V4 NPCs save their held item whole (loaded rounds, quality, mods), not only its
+                     name. Changes what goes into saves; older SCore builds skip the extra data. -->
+                <property name="SaveHeldItem" value="false"/>
+            </property>
+
+            <!-- NPC Needs: hunger and thirst for hired NPCs (Features/NPCNeeds). Needs are the
+                 cvars npcFood and npcWater, 0-100, and start full when the NPC is first hired. On
+                 dismissal they pause, and recover while the NPC is unhired. Food and drink NPCs use
+                 refill them. The sandbox Hunger and Thirst multipliers apply. -->
+            <property class="NPCNeeds">
+                <property name="Enabled" value="false"/>
+                <property name="Logging" value="false"/>
+                <!-- Loss per in-game day, at sandbox multiplier 1. 50 empties a full NPC in 2 days. -->
+                <property name="FoodPerDay" value="50"/>
+                <property name="WaterPerDay" value="75"/>
+                <!-- At or below these, buffNPCHungry / buffNPCThirsty are applied. -->
+                <property name="HungryThreshold" value="30"/>
+                <property name="ThirstyThreshold" value="30"/>
+                <!-- Food and water regained per in-game day while unhired, applied on the next hire. -->
+                <property name="RecoverPerDay" value="100"/>
             </property>
 
             <!-- Allow themed settings to be applied: See Harmony/Atmosphere/-->

@@ -142,11 +142,18 @@ public class XUiC_CharacterFrameWindowSDX : XUiController
             case "npchealthtitle":
                 value = "Health";
                 return true;
-            case "":
-                value = entity.Stats.Water.Value.ToString();
-                return true;
+            // NPCs have no Food or Water stat (only players get PlayerEntityStats), so hunger and
+            // thirst come from NPC Needs. Blank when the NPC has no needs.
+            case "npcfood":
             case "playerfood":
-                value = entity.Stats.Stamina.Value.ToString();
+                value = NPCNeeds.HasNeeds(entity) ? NPCNeeds.GetFood(entity).ToString("0") : "";
+                return true;
+            case "npcwater":
+            case "playerwater":
+                value = NPCNeeds.HasNeeds(entity) ? NPCNeeds.GetWater(entity).ToString("0") : "";
+                return true;
+            case "npcstamina":
+                value = entity.Stats.Stamina != null ? entity.Stats.Stamina.Value.ToString("0") : "";
                 return true;
         }
 

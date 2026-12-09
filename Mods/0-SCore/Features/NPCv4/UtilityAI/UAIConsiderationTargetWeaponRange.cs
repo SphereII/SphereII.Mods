@@ -37,6 +37,9 @@ namespace UAI
                 return 0;
             
             var range = context.Self.inventory.holdingItem.Actions[_actionIndex].Range;
+            // UseMeleeMaxRange: a melee weapon's real reach for this holder, not the shared field.
+            if (NPCFixSettings.UseMeleeMaxRange && context.Self.inventory.holdingItem.Actions[_actionIndex] is not ItemActionRanged)
+                range = NPCMeleeReach.Get(context.Self, _actionIndex, range == 0f ? 1.50f : range);
             if (range == 0f)
                 range = 1.50f;
             

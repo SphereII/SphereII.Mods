@@ -200,6 +200,8 @@ public class EntityNPCBandit : EntityBandit, IEntityOrderReceiverSDX
         // OnAddedToWorld clears IsSleeping without telling the animator, so wake the animator once here.
         // This used to run every tick, which re-fired the wake animation (and a network packet)
         // constantly and pinned the NPC in place. It re-arms if the NPC goes back to sleep.
+        NPCNeeds.PeriodicCheck(this);
+
         if (IsSleeping)
         {
             _alwaysAwakeWoken = false;
@@ -213,7 +215,9 @@ public class EntityNPCBandit : EntityBandit, IEntityOrderReceiverSDX
 
         // Potential work around for NPC stuck for 3 seconds in crouch after being stunned
         // bodyDamage is a struct so no null check needed
-        if (bodyDamage.CurrentStun is EnumEntityStunType.Getup or EnumEntityStunType.Prone)
+        // physicsCapsuleCollider is null on models without an upright capsule (four-legged pets),
+        // and PhysicsSetHeight dereferences it.
+        if (physicsCapsuleCollider != null && bodyDamage.CurrentStun is EnumEntityStunType.Getup or EnumEntityStunType.Prone)
         {
             SetHeight(this.physicsBaseHeight);
         }

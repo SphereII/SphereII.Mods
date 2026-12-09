@@ -97,7 +97,10 @@
 
     <item name="spherePickUpNPC">
       <property name="HoldType" value="7"/>
-      <property name="Meshfile" value="@:Entities/Vehicles/minibike_Prefab.prefab"/>
+      <!-- The placement preview. It must name a prefab the game ships (vanilla's own minibike
+           placeable uses this one): with a missing prefab the preview is null, no spot is ever
+           valid, and the NPC can't be placed. -->
+      <property name="Meshfile" value="@:Entities/Vehicles/VBikeMini/VBikeMiniP.prefab"/>
       <property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
       <property name="Material" value="Mmetal"/>
       <property name="HoldingItemHidden" value="true"/>
@@ -105,8 +108,10 @@
       <property name="Stacknumber" value="1"/>
       <property name="EconomicValue" value="6000"/>
       <property name="CustomIcon" value="schematicMaster" />
-      <property name="IsQuestItem" value="true" />
-      
+      <!-- Not IsQuestItem: the game quest-locks a quest item in the backpack and toolbelt, so a
+           picked-up NPC could not be moved, dropped or placed. -->
+      <property name="Tags" value="nostorage" />
+
       <!-- Probably not a good precedent to be sellable.-->
       <property name="SellableToTrader" value="false"/>
       <property class="Action1">

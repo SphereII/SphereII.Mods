@@ -33,7 +33,11 @@ public partial class EntityAliveSDXV4
         if (item.GetItemId() < 0) return;
         _currentWeapon = item.ItemClass.GetItemName();
 
-        if (!FindWeapon(_currentWeapon))
+        // On a client copy (dedicated server) a miss proves nothing: a weapon handed over lives
+        // only in the server's bag. Falling back to the default there showed the wrong weapon,
+        // and the CurrentWeaponID write below then reached the server and overwrote its value.
+        // So the client shows what it was told, and only the authority falls back.
+        if (!isEntityRemote && !FindWeapon(_currentWeapon))
         {
             if (string.IsNullOrEmpty(_defaultWeapon)) return;
             item = ItemClass.GetItem(_defaultWeapon);
@@ -42,7 +46,9 @@ public partial class EntityAliveSDXV4
         if (item.GetItemId() == inventory.holdingItemItemValue.GetItemId() && !force) return;
 
         _currentWeapon = item.ItemClass.GetItemName();
-        Buffs.SetCustomVar("CurrentWeaponID", item.GetItemId());
+        // The server owns this cvar; a client's write would round-trip and overwrite it.
+        if (!isEntityRemote)
+            Buffs.SetCustomVar("CurrentWeaponID", item.GetItemId());
         inventory.SetItem(0, item, 1);
 
         foreach (var action in item.ItemClass.Actions)

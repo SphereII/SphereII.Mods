@@ -9,8 +9,21 @@ public partial class EntityAliveSDXV4
 
     public override void SetDead()
     {
-        for (int i = 0; i < _components.Length; i++)
-            _components[i].OnDead();
+        if (_components == null)
+        {
+            // Killed inside base.PostInit (a client sent an already-dead NPC): PostInit replays
+            // this once the components exist. Outside PostInit, carry on without them.
+            if (_inPostInit)
+            {
+                _deadDuringPostInit = true;
+                return;
+            }
+        }
+        else
+        {
+            for (int i = 0; i < _components.Length; i++)
+                _components[i].OnDead();
+        }
 
         var leader = EntityUtilities.GetLeaderOrOwner(entityId) as EntityPlayerLocal;
         if (leader != null)
@@ -81,8 +94,14 @@ public partial class EntityAliveSDXV4
 
     public override void OnEntityUnload()
     {
-        for (int i = 0; i < _components.Length; i++)
-            _components[i].OnUnload();
+        NPCTraderTickFixes.Forget(entityId);
+        NPCMeleeReach.Forget(entityId);
+        // Null when PostInit never completed (it threw on a half-built entity).
+        if (_components != null)
+        {
+            for (int i = 0; i < _components.Length; i++)
+                _components[i].OnUnload();
+        }
 
         // Removing a companion refreshes the HUD list. On exit the HUD can already be gone, and an
         // exception here propagates into World.UnloadWorld and aborts the whole world unload
@@ -208,6 +227,57 @@ public partial class EntityAliveSDXV4
                 entityThatKilledMe.inventory.holdingItemItemValue, lootDropProb, entityThatKilledMe);
         if (lootDropProb > rand.RandomFloat)
             GameManager.Instance.DropContentOfLootContainerServer(BlockValue.Air, new Vector3i(position), lootContainer);
+
+        DropClassLootBag();
+    }
+
+    /// <summary>
+    /// Raised on the authority when <see cref="DropClassLootBag"/> drops the class's loot bag,
+    /// with the bag (null if it could not be found). For NPC mods that add to it, such as a
+    /// bandit's weapon.
+    /// </summary>
+    public static event System.Action<EntityAliveSDXV4, EntityLootContainer> OnDeathLootBagDropped;
+
+    /// <summary>
+    /// The class's own loot bag (LootDropEntityClass, e.g. a bandit's zombie bag), rolled the
+    /// way the game rolls it for any entity: the killer-adjusted LootDropProb times the world's
+    /// loot bag chance, none with NoLoot. V4 replaced the game's dropItemOnDeath with a drop of
+    /// its loot container, so a class that names a bag never got it.
+    /// Only for a class that names one: without it, DropBagServer would drop the NPC's own bag,
+    /// which holds its weapons.
+    /// </summary>
+    private void DropClassLootBag()
+    {
+        if (isEntityRemote || LootContainer.NoLoot) return;
+        if (!EntityClass.list.TryGetValue(entityClass, out var entityClassDef) ||
+            entityClassDef?.lootDrops == null || entityClassDef.lootDrops.Count == 0) return;
+        if (!(lootDropProb * LootContainer.LootBagChance > rand.RandomFloat)) return;
+
+        // DropBagServer returns nothing; the bag is the first loot container the world loads
+        // during the call.
+        EntityLootContainer bag = null;
+        World.OnEntityLoadedDelegate capture = loaded =>
+        {
+            if (bag == null) bag = loaded as EntityLootContainer;
+        };
+        world.EntityLoadedDelegates += capture;
+        try
+        {
+            DropBagServer();
+        }
+        finally
+        {
+            world.EntityLoadedDelegates -= capture;
+        }
+
+        try
+        {
+            OnDeathLootBagDropped?.Invoke(this, bag);
+        }
+        catch (System.Exception ex)
+        {
+            Log.Warning($"[0-SCore] OnDeathLootBagDropped handler threw for {EntityName} ({entityId}): {ex}");
+        }
     }
 
     public override void OnDeathUpdate()

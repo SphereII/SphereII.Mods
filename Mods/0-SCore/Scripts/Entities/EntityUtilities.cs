@@ -909,6 +909,10 @@ public static class EntityUtilities
         if (myEntity == null)
             return result;
 
+        // Recently dismissed: no paid re-hire until the cooldown runs out (RehireCooldownHours).
+        if (myEntity is EntityAlive hireTarget && NPCRehireCooldown.TryRefuse(hireTarget, _player))
+            return false;
+
         var uiforPlayer = LocalPlayerUI.GetUIForPrimaryPlayer();
         if (uiforPlayer)
         {
@@ -1249,11 +1253,14 @@ public static class EntityUtilities
 
     public static Entity GetLeaderOrOwner(int EntityID)
     {
-        if (SphereCache.LeaderCache.ContainsKey(EntityID))
+        if (SphereCache.LeaderCache.TryGetValue(EntityID, out var cacheLeader) && cacheLeader != null)
         {
-            var cacheLeader = SphereCache.LeaderCache[EntityID];
-            if (cacheLeader != null)
+            // The cache outlives a dismissal on every machine that did not run it, and on a
+            // dismissal by buffOrderDismiss alone. Trust it only while the Leader or Owner cvar
+            // still names it (one entity lookup, two cvar reads).
+            if (CachedLeaderStillValid(EntityID, cacheLeader))
                 return cacheLeader;
+            SphereCache.LeaderCache.Remove(EntityID);
         }
 
         var leader = GetLeader(EntityID);
@@ -1270,6 +1277,14 @@ public static class EntityUtilities
         }
 
         return leader;
+    }
+
+    private static bool CachedLeaderStillValid(int entityId, Entity cachedLeader)
+    {
+        if (GameManager.Instance.World?.GetEntity(entityId) is not EntityAlive entity || entity.Buffs == null)
+            return true; // nothing to check against; keep the old behaviour
+        var id = (float)cachedLeader.entityId;
+        return entity.Buffs.GetCustomVar("Leader") == id || entity.Buffs.GetCustomVar("Owner") == id;
     }
 
     public static void SetLeader(int EntityID, int LeaderID, bool defaultFollow = true)
@@ -1289,11 +1304,19 @@ public static class EntityUtilities
         else
             SphereCache.LeaderCache.Add(EntityID, leaderEntity);
 
-        myEntity.moveSpeed = leaderEntity.moveSpeed;
-        myEntity.moveSpeedAggro = leaderEntity.moveSpeedAggro;
+        // KeepClassSpeedOnHire: the NPC keeps its own class walk speed (the player's legacy
+        // moveSpeed is the default 1.0, so a faster class slowed down the moment it was hired).
+        if (!NPCFixSettings.KeepClassSpeedOnHire)
+        {
+            myEntity.moveSpeed = leaderEntity.moveSpeed;
+            myEntity.moveSpeedAggro = leaderEntity.moveSpeedAggro;
+        }
         myEntity.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
         if (defaultFollow)
             SetCurrentOrder(EntityID, Orders.Follow);
+
+        // Start hunger and thirst now that the NPC has a leader (no-op if NPCNeeds is off).
+        NPCNeeds.EnsureState(myEntity);
 
         //  leaderEntity.AddOwnedEntity(myEntity);
     }
@@ -1586,8 +1609,11 @@ public static class EntityUtilities
                 AdvLogging.DisplayLog(AdvFeatureClass, strDisplay + " Setting Order");
                 SetCurrentOrder(EntityID, Orders.Follow);
                 AdvLogging.DisplayLog(AdvFeatureClass, strDisplay + " Adjusting Speeds");
-                entityAlive.moveSpeed = player.moveSpeed;
-                entityAlive.moveSpeedAggro = player.moveSpeedAggro;
+                if (!NPCFixSettings.KeepClassSpeedOnHire)
+                {
+                    entityAlive.moveSpeed = player.moveSpeed;
+                    entityAlive.moveSpeedAggro = player.moveSpeedAggro;
+                }
                 AdvLogging.DisplayLog(AdvFeatureClass, strDisplay + " Done with Order");
                 break;
 
@@ -1637,8 +1663,11 @@ public static class EntityUtilities
                 SetLeader(EntityID, player.entityId);
                 SetCurrentOrder(EntityID, Orders.SetPatrolPoint);
                 AdvLogging.DisplayLog(AdvFeatureClass, strDisplay + " Setting Move Speed");
-                entityAlive.moveSpeed = player.moveSpeed;
-                entityAlive.moveSpeedAggro = player.moveSpeedAggro;
+                if (!NPCFixSettings.KeepClassSpeedOnHire)
+                {
+                    entityAlive.moveSpeed = player.moveSpeed;
+                    entityAlive.moveSpeedAggro = player.moveSpeedAggro;
+                }
                 AdvLogging.DisplayLog(AdvFeatureClass, strDisplay + " Resetting Patrol Points");
                 orderReceiver?.PatrolCoordinates.Clear();
                 AdvLogging.DisplayLog(AdvFeatureClass, strDisplay + " Done with Order");
@@ -1764,6 +1793,11 @@ public static class EntityUtilities
                 player.Companions?.Remove(entityAlive);
                 player.Buffs.SetCustomVar($"hired_{EntityID}", 0f);
                 CheckForDanglingHires(player.entityId);
+                // Evict the leader cache so the zeroed cvars are seen at once (a dialog opened
+                // straight after the dismissal would otherwise still offer the leader's rows).
+                SphereCache.LeaderCache.Remove(EntityID);
+                // Starts the re-hire cooldown (no-op while RehireCooldownHours is 0).
+                NPCRehireCooldown.RecordDismissal(entityAlive);
                 break;
 
             case "FarmHere":
@@ -1816,8 +1850,11 @@ public static class EntityUtilities
 
                 // Re-establish the full leader + owner relationship and set Follow order.
                 SetLeaderAndOwner(EntityID, player.entityId);
-                entityAlive.moveSpeed = player.moveSpeed;
-                entityAlive.moveSpeedAggro = player.moveSpeedAggro;
+                if (!NPCFixSettings.KeepClassSpeedOnHire)
+                {
+                    entityAlive.moveSpeed = player.moveSpeed;
+                    entityAlive.moveSpeedAggro = player.moveSpeedAggro;
+                }
 
                 AdvLogging.DisplayLog(AdvFeatureClass, strDisplay + " RecallFarmer: done");
                 break;
@@ -2236,7 +2273,9 @@ public static class EntityUtilities
         // 3.3: the timer is now gated on the _firstTimeTouched argument instead of the
         // container's touched flag, so pass false to route straight through openContainer(),
         // which binds te on both the group and the loot window and opens the window itself.
-        ((XUiC_LootWindowGroup)((XUiWindowGroup)window).Controller).OpenLooting(_te.lootListName, _te, false);
+        // The first argument is the window title: localize it the way the game does for its own
+        // containers ("traderNPC" -> "Backpack"), instead of showing the raw loot list name.
+        ((XUiC_LootWindowGroup)((XUiWindowGroup)window).Controller).OpenLooting(Localization.Get(_te.lootListName), _te, false);
     }
     public static bool CheckFaction(int EntityID, EntityAlive entity)
     {
@@ -2356,16 +2395,16 @@ public static class EntityUtilities
         if (myEntity is not IEntityAliveSDX)
             return "";
 
-        var FoodAmount = Mathf.RoundToInt(myEntity.Stats.Stamina.ModifiedMax + GetCVarValue(EntityID, "foodAmount"))
-            .ToString();
-        var WaterAmount = Mathf.RoundToInt(myEntity.Stats.Water.Value + GetCVarValue(EntityID, "waterAmount"))
-            .ToString();
+        // NPCs have no Food or Water stat (only players get PlayerEntityStats): reading them threw.
+        // Hunger and thirst come from NPC Needs; Stamina exists only on SCore's own NPC classes.
+        var stamina = myEntity.Stats.Stamina != null ? Mathf.RoundToInt(myEntity.Stats.Stamina.Value).ToString() : "n/a";
+        var FoodAmount = NPCNeeds.HasNeeds(myEntity) ? Mathf.RoundToInt(NPCNeeds.GetFood(myEntity)).ToString() : "n/a";
+        var WaterAmount = NPCNeeds.HasNeeds(myEntity) ? Mathf.RoundToInt(NPCNeeds.GetWater(myEntity)).ToString() : "n/a";
 
         // string strOutput = myEntity.EntityName + " - ID: " + myEntity.entityId + " Health: " + myEntity.Stats.Health.Value;
         var strOutput = myEntity.EntityName + " - ID: " + myEntity.entityId + " Health: " + myEntity.Health + "/" +
                         myEntity.GetMaxHealth();
-        strOutput += " Stamina: " + myEntity.Stats.Stamina.Value + " Thirst: " + myEntity.Stats.Water.Value +
-                     " Food: " + FoodAmount + " Water: " + WaterAmount;
+        strOutput += " Stamina: " + stamina + " Food: " + FoodAmount + " Water: " + WaterAmount;
         strOutput += " Sanitation: " + GetCVarValue(EntityID, "solidWasteAmount");
         // Read the Food items configured.
         var strFoodItems = GetStringValue(EntityID, "FoodItems");

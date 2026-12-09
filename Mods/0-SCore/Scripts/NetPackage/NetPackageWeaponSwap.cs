@@ -52,12 +52,17 @@ public class NetPackageWeaponSwap : NetPackage
         else
             return;
 
-        // If you are the server, relay the swap out to the other clients.
+        // If you are the server, relay the weapon it actually holds now, not the one asked for:
+        // the server falls back to the default when the NPC does not have it, and clients no
+        // longer fall back on their own (they cannot see the server's bag). It goes to every
+        // client, the requester included, so a refused swap is corrected there too; a client
+        // that already holds it returns early in UpdateWeapon and does not relay.
         if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
         {
+            var held = entityAlive.inventory?.holdingItem?.GetItemName();
             SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(
-                NetPackageManager.GetPackage<NetPackageWeaponSwap>().Setup(entityAlive, item), false, -1,
-                base.Sender.entityId);
+                NetPackageManager.GetPackage<NetPackageWeaponSwap>().Setup(entityAlive, string.IsNullOrEmpty(held) ? item : held),
+                false, -1, -1);
         }
     }
 

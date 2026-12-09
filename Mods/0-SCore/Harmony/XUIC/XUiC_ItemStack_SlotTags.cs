@@ -37,27 +37,29 @@ namespace SCore.Harmony.TileEntities
             return CanPlaceItemInContainerViaTags(block, currentStack, true);
         }
 
+        private static readonly FastTags<TagGroup.Global> NoStorageTag = FastTags<TagGroup.Global>.Parse("nostorage");
+
+        // An item stays out of storage if its class has the nostorage tag, or if the stack
+        // carries NoStorage metadata greater than 0 (stamped on every NPC pickup item).
+        private static bool IsNoStorage(ItemStack itemStack)
+        {
+            if (itemStack == null || itemStack.IsEmpty()) return false;
+
+            var itemClass = itemStack.itemValue.ItemClass;
+            if (itemClass != null && itemClass.HasAnyTags(NoStorageTag)) return true;
+
+            if (!itemStack.itemValue.HasMetadata("NoStorage")) return false;
+            var noStorageString = itemStack.itemValue.GetMetadata("NoStorage")?.ToString();
+            if (string.IsNullOrEmpty(noStorageString)) return false;
+            return StringParsers.ParseSInt32(noStorageString) > 0;
+        }
+
         private static bool CheckItemsForContainer(ItemStack itemStack)
         {
-            if (!itemStack.itemValue.HasMetadata("NoStorage"))
-            {
-                return true;
-            }
+            if (!IsNoStorage(itemStack)) return true;
 
-            var noStorageString = itemStack.itemValue.GetMetadata("NoStorage")?.ToString();
-            if (string.IsNullOrEmpty(noStorageString))
-            {
-                return true;
-            }
-
-            var noStorageId = StringParsers.ParseSInt32(noStorageString);
-            if (noStorageId > 0)
-            {
-                DisplayToolTip(null, itemStack);
-                return false;
-            }
-
-            return true;
+            DisplayToolTip(null, itemStack);
+            return false;
         }
 
         private static bool CanPlaceItemInContainerViaTags(Block block, ItemStack itemStack, bool showToolTip = false)
@@ -211,6 +213,51 @@ namespace SCore.Harmony.TileEntities
                     var block = blockValue.Block;
                     return CanPlaceItemInContainerViaTags(block, _itemStack, true);
                 }
+            }
+        }
+
+        // Vehicle and drone bags. Shift-clicking from the backpack adds through
+        // XUiC_BagContainer.AddItem, which none of the patches above see. Bag.AddItem itself is
+        // left alone: the death backpack fills through it, and a refused item would be lost.
+        [HarmonyPatch(typeof(XUiC_BagContainer))]
+        [HarmonyPatch(nameof(XUiC_BagContainer.AddItem))]
+        public class XUiCBagContainerAddItem
+        {
+            public static bool Prefix(ItemStack _itemStack)
+            {
+                return CheckItemsForContainer(_itemStack);
+            }
+        }
+
+        // The container window's stash buttons (move all, fill stacks, smart stash). Slots holding
+        // an item that can't be stored are added to the ignored slots, so the stash skips them
+        // without a tooltip for each one. Moves into the player's own inventory are untouched.
+        [HarmonyPatch(typeof(XUiM_LootContainer))]
+        [HarmonyPatch(nameof(XUiM_LootContainer.StashItems))]
+        public class XUiMLootContainerStashItems
+        {
+            public static void Prefix(XUiC_ItemStackGrid _srcGrid, IInventory _dstInventory, ref PackedBoolArray _ignoredSlots)
+            {
+                if (_srcGrid == null || _dstInventory == null || _dstInventory is XUiM_PlayerInventory) return;
+
+                var stacks = _srcGrid.GetItemStackControllers();
+                if (stacks == null) return;
+
+                PackedBoolArray ignored = null;
+                for (var i = 0; i < stacks.Length; i++)
+                {
+                    if (stacks[i] == null || !IsNoStorage(stacks[i].ItemStack)) continue;
+                    if (ignored == null)
+                    {
+                        // Copy, so the window's own locked-slot state is not changed.
+                        ignored = _ignoredSlots != null ? _ignoredSlots.Clone() : new PackedBoolArray();
+                        if (ignored.Length < stacks.Length) ignored.Length = stacks.Length;
+                    }
+
+                    ignored[i] = true;
+                }
+
+                if (ignored != null) _ignoredSlots = ignored;
             }
         }
 

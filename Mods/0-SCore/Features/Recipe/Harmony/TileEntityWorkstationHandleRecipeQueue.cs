@@ -26,10 +26,15 @@ namespace SCore.Features.Recipe.Harmony
             {
                 if (recipeQueueItem.Multiplier > 0)
                 {
+                    // A quality above 255 travels packed in StartingEntityId (the queue's Quality
+                    // is a byte). Build the item at the real quality here: the output slot gets a
+                    // clone of it, so fixing it later in AddCraftComplete is too late.
+                    var quality = QualityUtils.UnpackCraftQuality(recipeQueueItem.StartingEntityId, recipeQueueItem.Quality, out var crafterEntityId);
+
                     ItemValue itemValue = new ItemValue(recipeQueueItem.Recipe.itemValueType, false);
                     if (ItemClass.list[recipeQueueItem.Recipe.itemValueType] != null && ItemClass.list[recipeQueueItem.Recipe.itemValueType].HasQuality)
                     {
-                        itemValue = new ItemValue(recipeQueueItem.Recipe.itemValueType, (int)recipeQueueItem.Quality, (int)recipeQueueItem.Quality, false, null, 1f);
+                        itemValue = new ItemValue(recipeQueueItem.Recipe.itemValueType, quality, quality, false, null, 1f);
                     }
 
                     if (ItemStack.AddToItemStackArray(__instance.output, new ItemStack(itemValue, recipeQueueItem.Recipe.count), -1) == -1)
@@ -37,7 +42,7 @@ namespace SCore.Features.Recipe.Harmony
                         return false;
                     }
 
-                    var startingPlayer = GameManager.Instance.World.GetEntity(recipeQueueItem.StartingEntityId) as EntityPlayer;
+                    var startingPlayer = GameManager.Instance.World.GetEntity(crafterEntityId) as EntityPlayer;
                     var minEffect = RecipeUtils.GenerateMinEventParams(player, startingPlayer, itemValue);
                     var recipe = RecipeUtils.GetRecipe(recipeQueueItem.Recipe);
 
@@ -49,7 +54,7 @@ namespace SCore.Features.Recipe.Harmony
                             return false;
                         }
                     }
-                    __instance.AddCraftComplete(recipeQueueItem.StartingEntityId, itemValue, recipeQueueItem.Recipe.GetName(), recipeQueueItem.Recipe.IsScrap ? recipeQueueItem.Recipe.ingredients[0].itemValue.ItemClass.GetItemName() : "", recipeQueueItem.Recipe.craftExpGain, recipeQueueItem.Recipe.count);
+                    __instance.AddCraftComplete(crafterEntityId, itemValue, recipeQueueItem.Recipe.GetName(), recipeQueueItem.Recipe.IsScrap ? recipeQueueItem.Recipe.ingredients[0].itemValue.ItemClass.GetItemName() : "", recipeQueueItem.Recipe.craftExpGain, recipeQueueItem.Recipe.count);
                     recipeQueueItem.Multiplier--;
                     recipeQueueItem.CraftingTimeLeft += recipeQueueItem.OneItemCraftTime;
                 }

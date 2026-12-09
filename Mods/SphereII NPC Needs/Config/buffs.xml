@@ -1,0 +1,74 @@
+<configs>
+	<!--
+		Buffs for NPC Needs. SCore adds and removes all of these itself (0-SCore/Features/NPCNeeds);
+		nothing here should be added by hand. The names are fixed in SCore's NPCNeeds.cs.
+
+		npcFood / npcWater (0-100) are cvars on the NPC. The state buffs carry no effects on
+		purpose: what hunger does to an NPC is the NPC mod's decision. Append effect_groups to them,
+		or check them from UAI (SelfHasBuff) and dialogs. Commented examples are left inline.
+	-->
+	<append xpath="/buffs">
+
+		<!-- Carries the needs. Added when a hired NPC should have needs; removed when it is
+		     dismissed, which pauses the needs (the cvars stay). Decay follows world time, so the
+		     update rate only sets how often the state buffs below are refreshed. -->
+		<buff name="buffNPCNeeds" hidden="true">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+			<update_rate value="5"/>
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffUpdate" action="NPCNeedsTick, SCore"/>
+			</effect_group>
+		</buff>
+
+		<!-- npcFood at or below HungryThreshold. -->
+		<buff name="buffNPCHungry" hidden="true">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+			<!-- Example:
+			<effect_group>
+				<passive_effect name="RunSpeed" operation="perc_add" value="-0.1"/>
+			</effect_group>
+			-->
+		</buff>
+
+		<!-- npcWater at or below ThirstyThreshold. -->
+		<buff name="buffNPCThirsty" hidden="true">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+		</buff>
+
+		<!-- A need reached 0. The cvar npcNeedsUnmetSince holds the world day this started;
+		     NPCNeeds.GetUnmetDays(entity) gives the days since. Both clear only once food and
+		     water are back above their thresholds, so one bite at 0 does not restart the clock.
+		     This is the hook for complaints and dismissal after 2 days. -->
+		<buff name="buffNPCNeedsUnmet" hidden="true">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+			<!-- Dismissal for neglect belongs in the NPC mod's unpaid-salary path: check
+			     NPCNeeds.GetUnmetDays(entity) >= 2 there, then add buffOrderDismiss as usual. The
+			     needs pause with it and recover while the NPC is unhired. -->
+		</buff>
+	</append>
+
+	<append xpath="/buffs">
+		<!-- Added to an NPC each time it turns a hire down during its re-hire cooldown
+		     (AdvancedNPCFeatures/RehireCooldownHours), after SCore has closed the conversation and
+		     shown the "ask me again in N hours" tooltip. It is the hook for the NPC's own reaction:
+		     a voice line, an emote, a sound. Short-lived, so every refusal fires onSelfBuffStart. -->
+		<buff name="buffNPCRehireRefused" hidden="true">
+			<stack_type value="replace"/>
+			<duration value="2"/>
+			<!-- Example:
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffStart" action="PlaySound" sound="..." play_in_head="false"/>
+			</effect_group>
+			-->
+		</buff>
+	</append>
+
+	<!-- No buffOrderDismiss patch on purpose. A dismissal must not wipe the needs: within about
+	     5 seconds SCore sees the cleared Leader cvar and pauses them (npcNeedsPausedAt), and they
+	     resume, recovered, on the next hire. Removing buffNPCNeeds or the cvars here would skip the
+	     pause and hand a re-hired NPC full needs again. -->
+</configs>

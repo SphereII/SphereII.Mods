@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xml>
+    <Name value="sphereii_npc_needs"/>
+    <DisplayName value="SphereII NPC Needs"/>
+    <Description value="Hired NPCs get hungry and thirsty, and eat and drink to recover. Requires 0-SCore."/>
+    <Author value="sphereii"/>
+    <Version value="1.0.0.0"/>
+    <Website value=""/>
+</xml>

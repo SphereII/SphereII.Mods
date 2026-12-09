@@ -28,6 +28,8 @@
                     var itemValue = slots[i].itemValue;
                     if (itemValue == null) continue;
                     if (!ItemDegradationHelpers.CanDegrade(itemValue)) continue;
+                    // RecipeToolOnly: a worn tool the recipe does not need does not stop it.
+                    if (!ItemDegradationHelpers.ToolCountsForRecipe(itemValue, recipeQueueItem.Recipe)) continue;
                     if (ItemDegradationHelpers.IsDegraded(slots[i].itemValue))
                     {
                         __instance.IsBurning = false;

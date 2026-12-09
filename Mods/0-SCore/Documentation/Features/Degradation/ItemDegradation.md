@@ -105,6 +105,15 @@ all `item_modifier`s, making the system universal.
 * **`DamageHooks Degrade`**: This hook triggers degradation when an `onSelfItemDegrade` event is specifically called. It
   also uses the `DegradeItemValueMod, SCore` action. This is useful for mods that degrade based on an external event,
   like a workbench tool degrading when a recipe is crafted.
+* **`RecipeToolOnly`** (`ConfigFeatureBlock`, class `ItemDegradation`, default `false`): decides which workstation
+  tools that hook fires on. With `false`, a craft with the workstation window open wears every degradable tool in the
+  tool slots (with the window closed, only the recipe's `craft_tool`), and any fully worn tool stops crafting. With
+  `true`, only the tool the recipe needs wears or stops crafting, whether the window is open or closed, and a recipe
+  with no `craft_tool` wears nothing:
+
+  ```xml
+  <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='ItemDegradation']/property[@name='RecipeToolOnly']/@value">true</set>
+  ```
 * **`ItemPercentUsed, SCore`**: A crucial `requirement` used to ensure effects only apply when the item is in a certain
   state. For instance, a `value="1"` means the effect will not activate when the item's durability is 100% or greater.
 * **`EquipHooks`**: These hooks handle the removal of the **`buffStatusModBroken`** buff. This buff is applied to a

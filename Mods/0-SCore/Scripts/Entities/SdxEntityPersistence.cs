@@ -30,6 +30,9 @@ public static class SdxEntityPersistence
     public const byte ComponentBuffsProgression = 4;
     public const byte ComponentWeapon = 5;
     public const byte ComponentLoot = 6;
+    // The held item whole (loaded rounds, quality, mods); written only with
+    // AdvancedNPCFeatures / SaveHeldItem on. Older SCore builds skip it by its id.
+    public const byte ComponentHeldItem = 7;
 
     public const int NeverDrop = int.MaxValue;
 

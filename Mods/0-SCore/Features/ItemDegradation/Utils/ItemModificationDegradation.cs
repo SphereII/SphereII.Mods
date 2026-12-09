@@ -13,6 +13,27 @@ namespace SCore.Features.ItemDegradation.Utils
         public const string DegradationPerUse = "DegradationPerUse";
         public const string DegradationMaxUse = "DegradationMaxUse";
 
+        // ItemDegradation/RecipeToolOnly in blocks.xml. Off (the default) keeps the old behaviour:
+        // with the workstation window open, every degradable tool in the tool slots wears on every
+        // craft, and any fully worn tool stops crafting, open or closed. On, only the tool the
+        // recipe needs (craft_tool) wears or blocks, so recipes with no tool wear nothing.
+        public const string RecipeToolOnlySetting = "RecipeToolOnly";
+
+        public static bool RecipeToolOnly()
+        {
+            return Configuration.CheckFeatureStatus(AdvFeatureClass, RecipeToolOnlySetting);
+        }
+
+        /// <summary>
+        /// Whether a workstation tool counts for this recipe: always when RecipeToolOnly is off,
+        /// otherwise only when it is the recipe's crafting tool.
+        /// </summary>
+        public static bool ToolCountsForRecipe(ItemValue tool, global::Recipe recipe)
+        {
+            if (!RecipeToolOnly()) return true;
+            return recipe != null && tool != null && tool.type == recipe.craftingToolType;
+        }
+
         public static int GetDurabilityForQuality(int quality, int minQuality, int maxQuality,
                                                     int minDurability, int maxDurability,
                                                     string curve = "linear")

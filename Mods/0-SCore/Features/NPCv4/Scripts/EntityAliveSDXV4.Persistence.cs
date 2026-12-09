@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -40,6 +40,16 @@ public partial class EntityAliveSDXV4
 
         section.Add(SdxEntityPersistence.ComponentWeapon, "weapon", SdxEntityPersistence.NeverDrop,
             bw => bw.Write(inventory.holdingItem != null ? inventory.holdingItem.GetItemName() : ""));
+
+        // SaveHeldItem: the weapon component above is the name only, so the rounds loaded in a
+        // gun (its Meta), its quality and its mods were lost on every save. First to be shed if
+        // the record runs long: the name still brings the weapon back.
+        var held = inventory.holdingItemItemValue;
+        if (NPCFixSettings.SaveHeldItem && held != null && !held.IsEmpty())
+        {
+            var snapshot = held.Clone();
+            section.Add(SdxEntityPersistence.ComponentHeldItem, "held item", 0, bw => snapshot.Write(bw));
+        }
 
         section.Add(SdxEntityPersistence.ComponentLoot, "loot", 2, bw => {
             if (HarvestManager.Has(entityId))
@@ -133,8 +143,36 @@ public partial class EntityAliveSDXV4
                 }
                 break;
 
+            case SdxEntityPersistence.ComponentHeldItem:
+                var saved = new ItemValue();
+                saved.Read(br);
+                _savedHeldItem = saved;
+                if (_components != null)
+                    RestoreSavedHeldItem(); // already past PostInit: put it back now
+                break;
+
             // Unknown component ids (from a newer SCore) are skipped by the framing.
         }
+    }
+
+    // The held item read from the save, waiting for PostInit to equip the weapon by name.
+    private ItemValue _savedHeldItem;
+
+    /// <summary>
+    /// Puts the saved held item back in the hand, when the hand holds the same item type
+    /// (SaveHeldItem). Runs at the end of PostInit, after the weapon is equipped by name.
+    /// </summary>
+    private void RestoreSavedHeldItem()
+    {
+        var saved = _savedHeldItem;
+        _savedHeldItem = null;
+        if (saved == null || !NPCFixSettings.SaveHeldItem || inventory == null)
+            return;
+        var held = inventory.holdingItemItemValue;
+        if (held == null || held.type != saved.type)
+            return;
+        inventory.SetItem(0, saved, 1);
+        inventory.ReconcileHeldItem();
     }
 
     // Pre-framing record layout; still hit for saves written before this format existed.
@@ -195,6 +233,10 @@ public partial class EntityAliveSDXV4
             slots[i].Write(_bw);
         _bw.Write(_currentWeapon);
         _bw.Write(EntityName);
+        // The V4 name field (FirstName) as well: the display and the pickup item read it, and
+        // SetEntityName below sets only the vanilla name, so a name set on the server after the
+        // spawn never reached a client, and a pickup built there saved the old one.
+        _bw.Write(_strMyName ?? "");
     }
 
     public void ReadSyncData(PooledBinaryReader _br, ushort syncFlags, int senderId)
@@ -213,6 +255,9 @@ public partial class EntityAliveSDXV4
         lootContainer.bPlayerStorage = true;
         _currentWeapon = _br.ReadString();
         SetEntityName(_br.ReadString());
+        var firstName = _br.ReadString();
+        if (!string.IsNullOrEmpty(firstName))
+            FirstName = firstName;
         UpdateWeapon(_currentWeapon);
     }
 

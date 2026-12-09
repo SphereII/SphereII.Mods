@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.InteropServices.ComTypes;
@@ -117,7 +117,10 @@ public static class EntitySyncUtils
         int cvarCount = 0;
         foreach (var cvar in npc.Buffs.CVars)
         {
-            itemValue.SetMetadata($"CVar_{cvarCount}", $"{cvar.Key}:{cvar.Value}", TypedMetadataValue.TypeTag.String);
+            // Round-trip text in the invariant culture: the default ToString keeps only 7 digits
+            // (a hash of 10,000,000 or more came back rounded) and writes a comma decimal in some
+            // locales, which the invariant parse on restore drops.
+            itemValue.SetMetadata($"CVar_{cvarCount}", $"{cvar.Key}:{cvar.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}", TypedMetadataValue.TypeTag.String);
             cvarCount++;
         }
         itemValue.SetMetadata("CVarCount", cvarCount, TypedMetadataValue.TypeTag.Integer);
@@ -177,6 +180,10 @@ public static class EntitySyncUtils
         {
             iNpc.FirstName = entityName;
             npc.entityName = entityName;
+            // The restore runs on the server after the spawn, so the clients still hold the
+            // name from the spawn package: send it on.
+            if (npc is EntityAliveSDXV4 v4 && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+                v4.SendSyncData();
         }
 
         var myTitle = itemValue.GetMetadata("MyTitle") as string;

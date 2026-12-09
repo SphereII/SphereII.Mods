@@ -218,4 +218,25 @@
 		</buff>
 	</append>
 
+	<!-- ===================================================================================
+	     NPC Needs (Features/NPCNeeds). The needs buffs themselves (buffNPCNeeds and the state
+	     markers) ship in the SphereII NPC Needs modlet. This patch stays in SCore because it
+	     protects every NPC, needs or not.
+	     ==================================================================================== -->
+	<!-- buffHealFood and buffHealWaterMax read Stats.Food / Stats.Water through IsStatAtMax.
+	     Only players have those stats, so keep these two heal buffs for players... -->
+	<append xpath="/buffs/buff[@name='buffProcessConsumables']/effect_group/triggered_effect[@buff='buffHealFood']">
+		<requirement name="EntityTagCompare" tags="player"/>
+	</append>
+	<append xpath="/buffs/buff[@name='buffProcessConsumables']/effect_group/triggered_effect[@buff='buffHealWaterMax']">
+		<requirement name="EntityTagCompare" tags="player"/>
+	</append>
+
+	<!-- ...and send everyone else's $foodAmountAdd / $waterAmountAdd into their needs. -->
+	<append xpath="/buffs/buff[@name='buffProcessConsumables']/effect_group[triggered_effect[@buff='buffHealFood']]">
+		<triggered_effect trigger="onSelfBuffStart" action="NPCNeedsDigest, SCore">
+			<requirement name="!EntityTagCompare" tags="player"/>
+		</triggered_effect>
+	</append>
+
 </configs>

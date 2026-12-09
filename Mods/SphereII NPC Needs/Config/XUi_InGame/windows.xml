@@ -1,0 +1,54 @@
+<configs>
+
+	<!--
+		=========================================================================
+		HELP SCREEN SECTION
+		=========================================================================
+
+		Adds an NPC Needs entry to the 0-Help Screens window, mainly as a testing guide: a
+		button in its left column, with four pages as tabs along the top.
+
+		Wrapped in a conditional because the target window only exists if that modlet is
+		installed. mod_loaded() takes the ModInfo.xml <Name value="..."/>, which for
+		0-Help Screens is "sphereii_help_screens". "0-Help Screens" sorts ahead of
+		"SphereII NPC Needs", so the window is in the tree by the time this file loads.
+
+		The xpath is anchored on rect[@name='nav'] because "tabsContents" alone also matches
+		the one inside every section. Four pages fills cols="4" exactly; never add a fifth
+		without raising cols, or the surplus page gets a null tab button.
+	-->
+	<conditional>
+		<if cond="mod_loaded('sphereii_help_screens')">
+
+			<append xpath="/windows/window[@name='helpScreens']//rect[@name='nav']/rect[@name='tabsContents']">
+
+				<rect name="sectionNPCNeeds" controller="TabSelectorTab" tab_key="npcNeedsHelpSection">
+					<rect name="tabs" width="964" height="655" controller="TabSelector"
+					      select_tab_contents_on_open="false" select_tab_contents_on_change="false">
+
+						<rect name="tabsHeader" height="38" depth="0">
+							<grid name="tabButtons" pos="3,-2" depth="2" rows="1" cols="4"
+							      cell_width="240" cell_height="36" repeat_content="true"
+							      arrangement="horizontal">
+								<helpscreen_pagebutton />
+							</grid>
+						</rect>
+
+						<rect name="tabsContents" depth="2" pos="0,-40" width="964" height="615">
+							<sprite depth="0" name="pageBackground" sprite="menu_empty3px"
+							        color="[mediumGrey]" type="sliced" fillcenter="true" />
+
+							<helpscreen_page tab_key="npcNeedsHelpOverview" text_key="npcNeedsHelpOverviewBody" />
+							<helpscreen_page tab_key="npcNeedsHelpTesting"  text_key="npcNeedsHelpTestingBody" />
+							<helpscreen_page tab_key="npcNeedsHelpCommands" text_key="npcNeedsHelpCommandsBody" />
+							<helpscreen_page tab_key="npcNeedsHelpModders"  text_key="npcNeedsHelpModdersBody" />
+						</rect>
+					</rect>
+				</rect>
+
+			</append>
+
+		</if>
+	</conditional>
+
+</configs>

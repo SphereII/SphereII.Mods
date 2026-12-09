@@ -6,6 +6,6 @@
 
 	<!-- POI Outposts test settler (entityclasses.xml). Skipped when 0-XNPCCore isn't loaded. -->
 	<append xpath="/npc[npc_info[@id='npcSdcsTest']]">
-		<npc_info id="npcOutpostTraderTest" name="Outpost Trader" faction="whiteriver" stance="Like" dialog_id="OutpostTraderTest" trader_id="6500"/>
+		<npc_info id="npcOutpostTraderTest" name="Outpost Trader" faction="whiteriver" stance="Like" dialog_id="OutpostTraderTest" trader_id="250"/>
 	</append>
 </configs>

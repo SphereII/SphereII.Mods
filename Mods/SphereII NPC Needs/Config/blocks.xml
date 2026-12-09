@@ -1,0 +1,42 @@
+<configs>
+    <!--
+        Turns on SCore's NPC Needs (0-SCore/Features/NPCNeeds). The other settings are shown at
+        their SCore defaults; change them here rather than in SCore.
+
+        This modlet sorts after 0-SCore, so ConfigFeatureBlock already exists when it loads.
+    -->
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='NPCNeeds']/property[@name='Enabled']/@value">true</set>
+
+    <!-- Logs needs starting, resetting, digesting and going unmet to Player.log. -->
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='NPCNeeds']/property[@name='Logging']/@value">true</set>
+
+    <!-- Loss per in-game day at sandbox Hunger / Thirst multiplier 1. 50 empties a full NPC in 2 days. -->
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='NPCNeeds']/property[@name='FoodPerDay']/@value">50</set>
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='NPCNeeds']/property[@name='WaterPerDay']/@value">75</set>
+
+    <!-- At or below these, buffNPCHungry / buffNPCThirsty are applied. -->
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='NPCNeeds']/property[@name='HungryThreshold']/@value">30</set>
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='NPCNeeds']/property[@name='ThirstyThreshold']/@value">30</set>
+
+    <!-- Food and water regained per in-game day while unhired, applied on the next hire. 100 means
+         a day off brings an NPC back full; a quick dismiss and re-hire brings it back hungry. -->
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='NPCNeeds']/property[@name='RecoverPerDay']/@value">100</set>
+
+    <!-- In-game hours after a dismissal before the NPC takes a paid hire again (0 in SCore, off).
+         This is an SCore-wide NPC setting, not part of needs: it also stops a dismiss and re-hire
+         resetting an NPC mod's salary contract or trust. -->
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='AdvancedNPCFeatures']/property[@name='RehireCooldownHours']/@value">24</set>
+
+    <!--
+        TESTING ONLY: SCore's opt-in NPC fixes (off in SCore), switched on here so they can be
+        tried together. They are not part of NPC Needs; remove this block before release, or move
+        the ones wanted into NPC Core. See MIGRATION.md section 9.
+    -->
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='AdvancedNPCFeatures']/property[@name='KeepClassSpeedOnHire']/@value">true</set>
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='AdvancedNPCFeatures']/property[@name='UseMeleeMaxRange']/@value">true</set>
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='AdvancedNPCFeatures']/property[@name='IgnoreSleepingEnemies']/@value">true</set>
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='AdvancedNPCFeatures']/property[@name='TargetBarShowsNPCName']/@value">true</set>
+    <!-- SaveHeldItem stays off: NPC Core 3.4.06 saves the held magazine itself (SdcsMagWritePatch),
+         and with both on the magazine's ammo is restored twice. -->
+    <set xpath="/blocks/block[@name='ConfigFeatureBlock']/property[@class='AdvancedNPCFeatures']/property[@name='SaveHeldItem']/@value">false</set>
+</configs>

@@ -10,7 +10,9 @@ public static class EventOnBuffAdded {
 
     [HarmonyPatch(typeof(EntityBuffs))]
     [HarmonyPatch(nameof(EntityBuffs.AddBuff))]
-    [HarmonyPatch(new Type[] { typeof(string), typeof(Vector3i), typeof(int), typeof(bool), typeof(bool), typeof(float) })]
+    // v3.5 added a trailing string _instigatorItemName to both AddBuff overloads. The overload
+    // without a position forwards to this one, so patching it still catches every buff added.
+    [HarmonyPatch(new Type[] { typeof(string), typeof(Vector3i), typeof(int), typeof(bool), typeof(bool), typeof(float), typeof(string) })]
     public class BuffManagerAddBuff {
         private static void Prefix(string _name) {
             if (string.IsNullOrEmpty(_name)) return;

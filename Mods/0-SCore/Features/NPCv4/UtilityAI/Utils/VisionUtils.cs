@@ -258,6 +258,14 @@ namespace UAI
             => IsEnemyNearby(context.Self, distance);
 
         public static bool IsEnemyNearby(EntityAlive self, float distance = AIConstants.DefaultNearbySearchRadius)
+            => IsEnemyNearby(self, distance, false);
+
+        /// <summary>
+        /// As <see cref="IsEnemyNearby(EntityAlive, float)"/>; with <paramref name="ignoreSleepers"/>
+        /// an enemy that is still asleep does not count (a woken one does). EnemyNotNearV4 passes it
+        /// when AdvancedNPCFeatures / IgnoreSleepingEnemies is on.
+        /// </summary>
+        public static bool IsEnemyNearby(EntityAlive self, float distance, bool ignoreSleepers)
         {
             // A revenge target at any distance keeps the entity on alert.
             var revengeTarget = self.GetRevengeTarget();
@@ -275,6 +283,8 @@ namespace UAI
             {
                 var other = buffer[i] as EntityAlive;
                 if (other == null || other == self || other.IsDead())
+                    continue;
+                if (ignoreSleepers && other.IsSleeping)
                     continue;
 
                 if (!EntityTargetingUtilities.IsEnemy(self, other))

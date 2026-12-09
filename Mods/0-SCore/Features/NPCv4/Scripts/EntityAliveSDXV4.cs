@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Class:       EntityAliveSDXV4
  * Author:      sphereii
  * Category:    Entity
@@ -404,7 +404,32 @@ public partial class EntityAliveSDXV4 : EntityTrader, IEntityOrderReceiverSDX, I
         }
     }
 
+    // A client sent an NPC that is already dead (a corpse inside its stay-after-death window)
+    // kills it inside base.PostInit (ApplySpawnState -> ClientKill -> SetDead), before
+    // InitializeComponents has run. SetDead then records the death here instead of touching the
+    // missing components, and PostInit replays it once the entity is fully built.
+    private bool _inPostInit;
+    private bool _deadDuringPostInit;
+
     public override void PostInit()
+    {
+        _inPostInit = true;
+        try
+        {
+            PostInitBody();
+        }
+        finally
+        {
+            _inPostInit = false;
+            if (_deadDuringPostInit)
+            {
+                _deadDuringPostInit = false;
+                SetDead();
+            }
+        }
+    }
+
+    private void PostInitBody()
     {
         base.PostInit();
 
@@ -445,6 +470,7 @@ public partial class EntityAliveSDXV4 : EntityTrader, IEntityOrderReceiverSDX, I
         SetupHarvestItems();
         if (!string.IsNullOrEmpty(_currentWeapon))
             UpdateWeapon(_currentWeapon);
+        RestoreSavedHeldItem();
 
         SetupAutoPathingBlocks();
         LogMissingAIPackages();
@@ -527,8 +553,13 @@ public partial class EntityAliveSDXV4 : EntityTrader, IEntityOrderReceiverSDX, I
         _frameCache.Populate(this);
 
         // ── 2. Tick all components via the shared cache ───────────────────────
-        for (int i = 0; i < _components.Length; i++)
-            _components[i].OnUpdateLive(ref _frameCache);
+        if (_components != null)
+        {
+            for (int i = 0; i < _components.Length; i++)
+                _components[i].OnUpdateLive(ref _frameCache);
+        }
+
+        NPCNeeds.PeriodicCheck(this);
 
         // ── 3. Always-awake wake-up ────────────────────────────────────────────
         if (!sleepingOrWakingUp && isAlwaysAwake)
@@ -551,9 +582,13 @@ public partial class EntityAliveSDXV4 : EntityTrader, IEntityOrderReceiverSDX, I
         // ── 5. Base update ─────────────────────────────────────────────────────
         try
         {
+            // The trader tick turns the root hitbox back on and may delete this NPC near a trader.
+            NPCTraderTickFixes.BeforeTraderTick(this);
             base.OnUpdateLive();
             if (IsDead()) return;
-            if (bodyDamage.CurrentStun is EnumEntityStunType.Getup or EnumEntityStunType.Prone)
+            // physicsCapsuleCollider is null on models without an upright capsule (four-legged pets),
+            // and PhysicsSetHeight dereferences it.
+            if (physicsCapsuleCollider != null && bodyDamage.CurrentStun is EnumEntityStunType.Getup or EnumEntityStunType.Prone)
                 SetHeight(physicsBaseHeight);
         }
         catch (Exception ex)

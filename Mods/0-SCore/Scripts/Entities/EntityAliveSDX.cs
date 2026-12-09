@@ -1386,6 +1386,8 @@ public class EntityAliveSDX : EntityTrader, IEntityOrderReceiverSDX, IEntityAliv
         if (isHirable)
             LeaderUpdate();
 
+        NPCNeeds.PeriodicCheck(this);
+
         CheckStuck();
 
         // SetupAutoPathingBlocks();
@@ -1411,10 +1413,14 @@ public class EntityAliveSDX : EntityTrader, IEntityOrderReceiverSDX, IEntityAliv
         // To catch a null ref.
         try
         {
+            // The trader tick turns the root hitbox back on and may delete this NPC near a trader.
+            NPCTraderTickFixes.BeforeTraderTick(this);
             base.OnUpdateLive();
             if (IsDead()) return;
             // Potential work around for NPC stuck for 3 seconds in crouch after being stunned
-            if (bodyDamage.CurrentStun is EnumEntityStunType.Getup or EnumEntityStunType.Prone)
+            // physicsCapsuleCollider is null on models without an upright capsule (four-legged pets),
+            // and PhysicsSetHeight dereferences it.
+            if (physicsCapsuleCollider != null && bodyDamage.CurrentStun is EnumEntityStunType.Getup or EnumEntityStunType.Prone)
             {
                 SetHeight(this.physicsBaseHeight);
             }
@@ -1580,6 +1586,8 @@ public class EntityAliveSDX : EntityTrader, IEntityOrderReceiverSDX, IEntityAliv
 
     public override void OnEntityUnload()
     {
+        NPCTraderTickFixes.Forget(entityId);
+        NPCMeleeReach.Forget(entityId);
         // Removing a companion refreshes the HUD list. On exit the HUD can already be gone, and an
         // exception here propagates into World.UnloadWorld and aborts the whole world unload
         // (seen as "Disconnecting failed" followed by a crash on exit). Never let it escape.

@@ -14,7 +14,11 @@ public class ItemValueConstructor
     public static bool Prefix(ref int minQuality, ref int maxQuality)
     {
         if (!Configuration.CheckFeatureStatus(AdvFeatureClass, Feature)) return true ;
-        if (minQuality == maxQuality) return true;
+        // Vanilla passes 1,6 to mean "any quality": the loot fallback, trader stock, the
+        // ItemValue(int, bool) constructor and others. Only that pair is widened to the
+        // QualityLevels range. Any other range was chosen on purpose, such as quality="7,9"
+        // in a loot quality template, and is kept as written.
+        if (minQuality != 1 || maxQuality != 6) return true;
         minQuality = QualityUtils.GetMinQuality();
         maxQuality = QualityUtils.GetMaxQuality();
         return true;

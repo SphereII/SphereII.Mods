@@ -34,7 +34,7 @@ from the console, e.g. `givequest test_rescue_captive`.
 | `Config/entitygroups.xml` | `npcRescueFriendlyTestGroup`, Example 3's captives. |
 | `Config/buffs.xml` | `buffRescueCaptiveTest`, which protects the captive until it's freed. |
 | `Config/blocks.xml` | `captiveSpawnMarker` and `outpostSettlerMarker`, chairs that mark where the captive and the trader spawn. |
-| `Config/traders.xml` | Trader stock `6500` for the outpost trader. |
+| `Config/traders.xml` | Trader stock `250` for the outpost trader. |
 | `Config/Localization.csv` | HUD names for the three variants, shown once a quest swaps the cabin, e.g. "Willy's Cabin (Bandit Camp)". |
 | `Prefabs/POIs/cabin_01_bandit.*` | The bandit variant of `cabin_01`. |
 | `Prefabs/POIs/cabin_01_captive.*` | The captive variant, with `captiveSpawnMarker` chairs. |

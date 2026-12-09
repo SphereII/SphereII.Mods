@@ -166,6 +166,12 @@
     <Compile Include="Features\FireV2\Scripts\NetPackage\NetPackageRemoveFirePositions.cs" />
     <Compile Include="Features\FireV2\Scripts\NetPackage\NetPackageRemoveParticleEffect.cs" />
     <Compile Include="Features\FireV2\Scripts\SmokeHandler.cs" />
+    <Compile Include="Features\NPCNeeds\Harmony\IsStatAtMaxNullStatGuard.cs" />
+    <Compile Include="Features\NPCNeeds\Scripts\ConsoleCmdNPCNeeds.cs" />
+    <Compile Include="Features\NPCNeeds\Scripts\MinEventActionNPCNeedsDigest.cs" />
+    <Compile Include="Features\NPCNeeds\Scripts\MinEventActionNPCNeedsTick.cs" />
+    <Compile Include="Features\NPCNeeds\Scripts\NPCNeeds.cs" />
+    <Compile Include="Features\NPCNeeds\Scripts\NPCRehireCooldown.cs" />
     <Compile Include="Features\NPCv4\Scripts\Components\NPCCombatComponent.cs" />
     <Compile Include="Features\NPCv4\Scripts\Components\NPCEffectsComponent.cs" />
     <Compile Include="Features\NPCv4\Scripts\Components\NPCFrameCache.cs" />
@@ -360,6 +366,7 @@
     <Compile Include="Features\QuestRescue\Scripts\ObjectiveRescueNPCSDX.cs" />
     <Compile Include="Features\QuestRescue\Scripts\RescueCaptiveManager.cs" />
     <Compile Include="Features\Quality\Harmony\ItemValueConstructor.cs" />
+    <Compile Include="Features\Quality\Harmony\ItemClassFindGSStat.cs" />
     <Compile Include="Features\Quality\Harmony\ItemValueReadDataQuality.cs" />
     <Compile Include="Features\Quality\Harmony\MinEventModifyCVar.cs" />
     <Compile Include="Features\Quality\Harmony\QualityInfoCleanUp.cs" />
@@ -372,6 +379,7 @@
     <Compile Include="Features\Quality\Harmony\ItemActionEntryRepairQualityLoss.cs" />
     <Compile Include="Features\Quality\Harmony\TraderStageTemplateIsWithin.cs" />
     <Compile Include="Features\Quality\Harmony\XUiCCombineGridMergeSlotChangedEvent.cs" />
+    <Compile Include="Features\Quality\Harmony\XUiCCraftingQueueAddRecipeToCraftAtIndex.cs" />
     <Compile Include="Features\Quality\Harmony\XUiCCraftingInfoAddQualityButton_OnPress.cs" />
     <Compile Include="Features\Quality\Harmony\XUiCCraftingInfoSubtractQualityButton_OnPress.cs" />
     <Compile Include="Features\Quality\Harmony\XUiCCraftingInfoWindowSetRecipe.cs" />
@@ -455,6 +463,7 @@
     <Compile Include="Harmony\EntityMoveHelper\Stop.cs" />
     <Compile Include="Harmony\EntityMoveHelper\UpdateMoveHelper.cs" />
     <Compile Include="Harmony\ErrorHandling\NoExceptionHijack.cs" />
+    <Compile Include="Harmony\ErrorHandling\DuplicateSpawnGuard.cs" />
     <Compile Include="Harmony\Faction\FactionRelationshipCVars.cs" />
     <Compile Include="Harmony\Faction\FactionTweaks.cs" />
     <Compile Include="Harmony\GameManager\BroadcastHook.cs" />
@@ -655,6 +664,7 @@
     <Compile Include="Scripts\Dialogs\DialogRequirementIsTrader.cs" />
     <Compile Include="Scripts\Dialogs\DialogRequirementLeader.cs" />
     <Compile Include="Scripts\Dialogs\DialogRequirementHiredSDX.cs" />
+    <Compile Include="Scripts\Dialogs\DialogRequirementRehireCooldownSDX.cs" />
     <Compile Include="Scripts\Dialogs\DialogRequirementNPCHasCVar.cs" />
     <Compile Include="Scripts\Dialogs\DialogRequirementNPCHasItemSDX.cs" />
     <Compile Include="Scripts\Dialogs\DialogRequirementRandomRoll.cs" />
@@ -684,6 +694,8 @@
     <Compile Include="Scripts\Entities\EntitySwimingSDX.cs" />
     <Compile Include="Scripts\Entities\EntityTargetingUtilities.cs" />
     <Compile Include="Scripts\Entities\EntityUtilities.cs" />
+    <Compile Include="Scripts\Entities\NPCFixSettings.cs" />
+    <Compile Include="Scripts\Entities\NPCTraderTickFixes.cs" />
     <Compile Include="Scripts\Entities\EntityZombieFlockSDX.cs" />
     <Compile Include="Scripts\Entities\EntityZombieFlyingSDX.cs" />
     <Compile Include="Scripts\Entities\EntitySyncUtils.cs" />
@@ -845,6 +857,7 @@
     <Compile Include="Scripts\UtilityAI\UAIConsiderationSelfAttackTarget.cs" />
     <Compile Include="Scripts\UtilityAI\UAIConsiderationSelfHasCVar.cs" />
     <Compile Include="Scripts\UtilityAI\UAIConsiderationTargetWeaponRange.cs" />
+    <Compile Include="Scripts\UtilityAI\NPCMeleeReach.cs" />
     <Compile Include="Scripts\UtilityAI\UAIConsiderationTargetDistanceSDX.cs" />
     <Compile Include="Scripts\UtilityAI\UAIConsiderationIsAlerted.cs" />
     <Compile Include="Scripts\UtilityAI\UAIConsiderationCooldown.cs" />
@@ -1327,12 +1340,14 @@
 				)
 			)
 
-			:: Stamp the newest ReadMe.md changelog entry with the 7 Days To Die version
-			:: this was built against (read from the installed Assembly-CSharp.dll). No-op
-			:: if there's no ReadMe.md, no reader tool, or the entry is already stamped.
+			:: Stamp the newest ReadMe.md changelog entry with the SCore version just built and
+			:: the 7 Days To Die version it was built against (read from the installed
+			:: Assembly-CSharp.dll). An entry whose version is already a git tag was released:
+			:: it is kept, and a new entry is started above it. No-op if there's no ReadMe.md
+			:: or no reader tool.
 			IF EXIST $(ProjectDir)\ReadMe.md (
 				IF EXIST ..\Tools\bin\GameVersionReader.exe (
-					..\Tools\bin\GameVersionReader.exe "$(ProjectDir)ReadMe.md"
+					..\Tools\bin\GameVersionReader.exe "$(ProjectDir)ReadMe.md" "--mod-version=@(VersionNumber)"
 				)
 			)
 		</PostBuildEvent>

@@ -1,4 +1,4 @@
-﻿using GamePath;
+using GamePath;
 using Platform;
 using System;
 using System.Collections.Generic;
@@ -532,6 +532,14 @@ namespace UAI
         private static readonly List<Entity> _enemySearchBuffer = new List<Entity>();
 
         public static bool IsEnemyNearby(EntityAlive self, float distance = 20f)
+            => IsEnemyNearby(self, distance, false);
+
+        /// <summary>
+        /// As <see cref="IsEnemyNearby(EntityAlive, float)"/>; with <paramref name="ignoreSleepers"/>
+        /// an enemy that is still asleep does not count (a woken one does). EnemyNotNear passes it
+        /// when AdvancedNPCFeatures / IgnoreSleepingEnemies is on.
+        /// </summary>
+        public static bool IsEnemyNearby(EntityAlive self, float distance, bool ignoreSleepers)
         {
             // Do we have a revenge target at any distance? If so, stay paranoid.
             var revengeTarget = self.GetRevengeTarget();
@@ -550,6 +558,7 @@ namespace UAI
                 if (x == null) continue;
                 if (x == self) continue;
                 if (x.IsDead()) continue;
+                if (ignoreSleepers && x.IsSleeping) continue;
 
                 // Check to see if they are our enemy first, before deciding if we should see them.
                 if (!EntityTargetingUtilities.IsEnemy(self, x)) continue;
