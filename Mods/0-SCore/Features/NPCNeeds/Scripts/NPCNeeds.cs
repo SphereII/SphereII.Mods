@@ -103,6 +103,9 @@ public static class NPCNeeds
     {
         if (entity == null || entity is EntityPlayer || entity.IsDead())
             return false;
+        // An NPC group follower has a Leader cvar, but it is not a hire.
+        if (NPCGroups.IsGroupMember(entity))
+            return false;
         return entity.Buffs.GetCustomVar("Leader") > 0f;
     }
 

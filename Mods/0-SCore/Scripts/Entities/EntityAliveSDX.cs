@@ -1341,8 +1341,9 @@ public class EntityAliveSDX : EntityTrader, IEntityOrderReceiverSDX, IEntityAliv
 
                 // This needs to be set for the entities to be still alive, so the player can teleport them
                 //    IsEntityUpdatedInUnloadedChunk = true;
-                bWillRespawn =
-                    true; // this needs to be off for entities to despawn after being killed. Handled via SetDead()
+                // this needs to be off for entities to despawn after being killed. Handled via SetDead()
+                // An NPC group lives where it spawned and unloads with its chunk.
+                bWillRespawn = !NPCGroups.IsGroupMember(this);
 
                 var distanceToLeader = GetDistance(leader);
                 if (distanceToLeader > 60)
@@ -1383,7 +1384,10 @@ public class EntityAliveSDX : EntityTrader, IEntityOrderReceiverSDX, IEntityAliv
     public override void OnUpdateLive()
     {
         //CheckNoise();
-        if (isHirable)
+        // NPC groups: registers the member and replaces a lost group leader.
+        NPCGroups.Tick(this);
+
+        if (isHirable || NPCGroups.IsGroupMember(this))
             LeaderUpdate();
 
         NPCNeeds.PeriodicCheck(this);
@@ -1772,6 +1776,9 @@ public class EntityAliveSDX : EntityTrader, IEntityOrderReceiverSDX, IEntityAliv
     public bool CanTeleportToPlayer(EntityAlive target)
     {
         if (target == null) return false;
+
+        // An NPC group walks after its leader; only a player's companion is gathered to them.
+        if (NPCGroups.IsGroupMember(this)) return false;
 
         // Stay, Guard and Patrol all mean "left there on purpose" - never gather them to the player
         // (Respawn runs on world load and on leaving a vehicle). Wander counts too, but only when it

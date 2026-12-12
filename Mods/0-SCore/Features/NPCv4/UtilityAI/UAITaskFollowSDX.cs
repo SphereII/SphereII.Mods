@@ -94,8 +94,8 @@ namespace UAI
             CombatUtils.SetCrouching(context, leader.IsCrouching);
 
             // 1. TELEPORT CHECKS
-            // Condition A: Too far away
-            if (distToLeader > _maxDistance)
+            // Condition A: Too far away. An NPC group member cannot teleport, so it keeps walking.
+            if (distToLeader > _maxDistance && PathingUtils.CanTeleportToLeader(context))
             {
                 PathingUtils.TeleportToLeader(context, false);
                 Stop(context); // Reset task after teleport to force re-evaluation

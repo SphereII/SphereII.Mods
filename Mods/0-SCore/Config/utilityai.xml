@@ -464,6 +464,25 @@ More examples:
             </action>
         </ai_package>
 
+        <!-- NPC groups (NPCGroupFollowers on a leader's entity class): followers stay with their
+             group leader. Add this package to the FOLLOWERS' AIPackages, after their combat
+             packages. Group members never teleport: a follower that falls behind runs to catch up,
+             and with an enemy near, the combat packages take over. -->
+        <ai_package name="NPCModGroupFollowV4" entity_filter="IsLeader">
+            <action name="GroupFollowRun" weight="2">
+                <task class="FollowSDXV4, SCore" stop_distance="3" max_distance="200" run_distance="10"/>
+                <consideration class="HasOrderV4, SCore" order="Follow"/>
+                <consideration class="TargetDistance" min="12" max="200" curve="threshold" />
+                <consideration class="EnemyNotNearV4, SCore" distance="30" />
+            </action>
+            <action name="GroupFollow" weight="2">
+                <task class="FollowSDXV4, SCore" stop_distance="3" max_distance="200" run_distance="10"/>
+                <consideration class="HasOrderV4, SCore" order="Follow"/>
+                <consideration class="TargetDistance" min="4" max="12" curve="threshold"/>
+                <consideration class="EnemyNotNearV4, SCore" distance="20" />
+            </action>
+        </ai_package>
+
         <!-- ═══════════════════════════════════════════════════════
              BASIC COMBAT PACKAGES  (friendly/neutral NPCs)
              ═══════════════════════════════════════════════════════ -->

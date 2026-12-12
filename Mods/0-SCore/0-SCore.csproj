@@ -166,6 +166,10 @@
     <Compile Include="Features\FireV2\Scripts\NetPackage\NetPackageRemoveFirePositions.cs" />
     <Compile Include="Features\FireV2\Scripts\NetPackage\NetPackageRemoveParticleEffect.cs" />
     <Compile Include="Features\FireV2\Scripts\SmokeHandler.cs" />
+    <Compile Include="Features\NPCGroups\Harmony\NPCGroupPatches.cs" />
+    <Compile Include="Features\NPCGroups\Scripts\NPCGroups.cs" />
+    <Compile Include="Features\NPCGroups\Scripts\NPCGroupSpawner.cs" />
+    <Compile Include="Features\NPCGroups\Scripts\NPCGroupVehicles.cs" />
     <Compile Include="Features\NPCNeeds\Harmony\IsStatAtMaxNullStatGuard.cs" />
     <Compile Include="Features\NPCNeeds\Scripts\ConsoleCmdNPCNeeds.cs" />
     <Compile Include="Features\NPCNeeds\Scripts\MinEventActionNPCNeedsDigest.cs" />

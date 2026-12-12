@@ -179,6 +179,9 @@ public partial class EntityAliveSDXV4
     public bool CanTeleportToPlayer(EntityAlive target)
     {
         if (target == null) return false;
+
+        // An NPC group walks after its leader; only a player's companion is gathered to them.
+        if (NPCGroups.IsGroupMember(this)) return false;
         // Stay, Guard and Patrol all mean "left there on purpose" - never gather them to the player
         // (Respawn runs on world load and on leaving a vehicle). Wander counts too, but only when it
         // was set explicitly: GetCurrentOrder also returns Wander for an entity with no order cvar.

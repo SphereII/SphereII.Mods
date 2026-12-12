@@ -236,6 +236,8 @@ namespace UAI
         /// </summary>
         public static void TeleportToLeader(Context context, bool blocked = true)
         {
+            if (!CanTeleportToLeader(context)) return;
+
             var leader = EntityUtilities.GetLeaderOrOwner(context.Self.entityId) as EntityAlive;
             if (leader == null) return;
 
@@ -259,6 +261,12 @@ namespace UAI
             if (context.Self is IEntityAliveSDX sdxEntity && !sdxEntity.IsOnMission())
                 sdxEntity.TeleportToPlayer(leader, false);
         }
+
+        /// <summary>
+        /// False for an NPC group member: it walks after its leader, blocked or not. Only a
+        /// player's companion is teleported.
+        /// </summary>
+        public static bool CanTeleportToLeader(Context context) => !NPCGroups.IsGroupMember(context.Self);
 
         // ── Move Back ────────────────────────────────────────────────────────────
 

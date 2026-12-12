@@ -53,6 +53,10 @@ public class NPCLeaderComponent : INPCComponent
 
     public void OnUpdateLive(ref NPCFrameCache cache)
     {
+        // NPC groups: registers the member and replaces a lost group leader (one cvar read for
+        // anyone not in a group). Before the dead check, so a dead member leaves its group.
+        NPCGroups.Tick(_entity);
+
         if (_entity.IsDead()) return;
         if (_entity.Buffs.HasBuff("buffOrderDismiss")) return;
 
@@ -175,7 +179,9 @@ public class NPCLeaderComponent : INPCComponent
                 _entity.SendOnMission(false);
         }
 
-        _entity.bWillRespawn = true;
+        // Keeps a player's companion alive across a chunk unload so it can travel with the player.
+        // An NPC group lives where it spawned and unloads with its chunk.
+        _entity.bWillRespawn = !NPCGroups.IsGroupMember(_entity);
 
         if (cache.DistanceSqToLeader > TeleportThresholdSq)
             _entity.TeleportToPlayer(cache.Leader);

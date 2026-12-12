@@ -1357,6 +1357,11 @@ public static class EntityUtilities
                 return;
             }
 
+            // An NPC group member has a Leader cvar but is not a hire: it keeps the spawner source
+            // it was given, so the group despawns the way its leader does.
+            if (NPCGroups.IsGroupMember(entity))
+                return;
+
             // Still hired: re-assert the exemption rather than trusting the restored value.
             // Dismiss leaves the Leader cvar in place with a value of zero, so the value is what
             // matters here, not whether the cvar exists.
@@ -1418,6 +1423,11 @@ public static class EntityUtilities
         var theirLeader = GetLeaderOrOwner(AttackingID);
         if (myLeader && theirLeader && myLeader.entityId == theirLeader.entityId)
             result = true;
+
+        // An NPC group leader is an ally of its own followers (the reverse of the rule above).
+        // Only for groups: a player and their hires keep the existing rules.
+        if (theirLeader && theirLeader.entityId == EntityID && NPCGroups.IsGroupMember(AttackingID))
+            return true;
 
         // Don't fight vehicles.
         var entity = GameManager.Instance.World.GetEntity(AttackingID);

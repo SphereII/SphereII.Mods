@@ -113,6 +113,120 @@ This release of 0-SCore introduces significant enhancements across several core 
 		  base they no longer stamp a phantom duplicate one cell above, so a
 		  cube declared "1,1,1" now genuinely occupies one cell.
 
+Version: 3.5.10.1910
+	Game Version: v3.5.0 (b16)
+
+	[ NPC Groups ]
+		- New: a leader NPC can spawn with followers that stay with it, and
+		  optionally a vehicle. Set it up on the LEADER's entity class:
+		    <property name="NPCGroupFollowers" value="npcBanditMates:2-4"/>
+		  (an entity group or class and a min-max count, or a comma-separated
+		  list of classes to spawn once each). Optional:
+		    NPCGroupSpawnRadius "2,6", NPCGroupLeaderOrder (Stay, Wander,
+		    Guard, Patrol), NPCGroupVehicle (vehicle entity or its placeable
+		    item), NPCGroupVehicleChance "1", NPCGroupVehicleRadius "5,12",
+		    NPCGroupVehicleFuel "0.1,0.5", NPCGroupVehicleHealth "0.5,1".
+		- The leader must be an SCore NPC (EntityAliveSDXV4 or EntityAliveSDX).
+		  Followers should be too, and need the new NPCModGroupFollowV4 AI
+		  package (after their combat packages) to follow.
+		- Groups are built when the leader first spawns, never for a sleeper
+		  volume's sleepers, and never twice: a leader reloaded from a save keeps
+		  its group.
+		- Group members are not a player's hires: they never teleport to their
+		  leader (a follower that falls behind runs to catch up), they despawn
+		  the way their leader does, they are not kept alive across a chunk
+		  unload, and they have no NPC Needs.
+		- When the leader dies, or has been missing for 30 seconds, the nearest
+		  living member takes over and the rest follow it.
+		- A leader is now an ally of its own group's followers (followers were
+		  already allies of their leader).
+		- The group's vehicle is unowned, so anyone can take it. Once a player
+		  owns it or sits in it, it is theirs to keep. Otherwise it is removed
+		  two minutes after the last group member is gone, but never with a
+		  player within 40 metres. A vehicle class without a valid LootList is
+		  skipped with a warning (the game cannot build one without it).
+		- NPC Core removes all SCore AI packages and supplies its own, so with
+		  NPC Core loaded, NPCModGroupFollowV4 has to be added back by a modlet
+		  (Z-SphereIIDebugging has an example in utilityai.xml).
+			<!-- SCore NPC groups test: a tier 2 bandit leader that spawns with 2-3 followers and, half
+				 the time, a 4x4 truck. Spawn npcSdcsBanditGroupLeaderT2 from the spawn menu or with
+				 "spawnentity <id> npcSdcsBanditGroupLeaderT2". blocks.xml turns on the
+				 AdvancedNPCFeatures / NPCGroups log, so the group shows in the console as it is built.
+				 SdcsSpawnMates is emptied on all three classes so NPC Core's own mate spawn does not
+				 add a second, unlinked set of bandits. -->
+			<append xpath="/entity_classes">
+				<entity_class name="npcSdcsBanditGroupLeaderT2" extends="npcSdcsBanditMaleT2">
+					<property name="UserSpawnType" value="Menu"/>
+					<property name="SdcsSpawnMates" value=""/>
+					<property name="NPCGroupFollowers" value="npcSdcsBanditGroupFollowersT2:2-3"/>
+					<property name="NPCGroupSpawnRadius" value="2,6"/>
+					<property name="NPCGroupVehicle" value="vehicleTruck4x4Placeable"/>
+					<property name="NPCGroupVehicleChance" value="0.5"/>
+					<property name="NPCGroupVehicleRadius" value="5,12"/>
+					<property name="NPCGroupVehicleFuel" value="0.1,0.5"/>
+					<property name="NPCGroupVehicleHealth" value="0.5,1"/>
+					<!-- Optional: <property name="NPCGroupLeaderOrder" value="Wander"/> -->
+				</entity_class>
+		
+				<!-- Followers: the same bandits, plus the group follow package after their combat
+					 packages. Not in the spawn menu: they only make sense with a leader. -->
+				<entity_class name="npcSdcsBanditGroupMaleT2" extends="npcSdcsBanditMaleT2">
+					<property name="UserSpawnType" value="None"/>
+					<property name="SdcsSpawnMates" value=""/>
+					<property name="AIPackages" value="SdcsNpcCore, SdcsBanditCombat, SdcsCover, NPCModGroupFollowV4"/>
+				</entity_class>
+				<entity_class name="npcSdcsBanditGroupFemaleT2" extends="npcSdcsBanditFemaleT2">
+					<property name="UserSpawnType" value="None"/>
+					<property name="SdcsSpawnMates" value=""/>
+					<property name="AIPackages" value="SdcsNpcCore, SdcsBanditCombat, SdcsCover, NPCModGroupFollowV4"/>
+				</entity_class>
+			</append>
+
+			<configs>
+				<!-- SCore NPC groups test. 0-XNPCCore starts its utilityai.xml with
+					 <remove xpath="/utility_ai/ai_packages"/>, which drops every SCore package, including
+					 NPCModGroupFollowV4. Put it back when NPC Core is loaded (without NPC Core, SCore's own
+					 copy is still there, and adding a second would duplicate it). Keep in step with
+					 0-SCore/Config/utilityai.xml. -->
+				<conditional>
+					<if cond="mod_loaded('0-XNPCCore')">
+						<append xpath="/utility_ai/ai_packages">
+							<ai_package name="NPCModGroupFollowV4" entity_filter="IsLeader">
+								<action name="GroupFollowRun" weight="2">
+									<task class="FollowSDXV4, SCore" stop_distance="3" max_distance="200" run_distance="10"/>
+									<consideration class="HasOrderV4, SCore" order="Follow"/>
+									<consideration class="TargetDistance" min="12" max="200" curve="threshold" />
+									<consideration class="EnemyNotNearV4, SCore" distance="30" />
+								</action>
+								<action name="GroupFollow" weight="2">
+									<task class="FollowSDXV4, SCore" stop_distance="3" max_distance="200" run_distance="10"/>
+									<consideration class="HasOrderV4, SCore" order="Follow"/>
+									<consideration class="TargetDistance" min="4" max="12" curve="threshold"/>
+									<consideration class="EnemyNotNearV4, SCore" distance="20" />
+								</action>
+							</ai_package>
+						</append>
+					</if>
+				</conditional>
+			</configs>
+
+
+	[ Challenges ]
+		- Fixed: WearTags challenge objectives could fail to complete.
+		  - modifier_tags and installable_tags now also match a mod's own
+		    modifier_tags attribute. Before, they only checked the mod's Tags
+		    property and installable_tags, so a mod declaring its tag in
+		    modifier_tags never matched.
+		  - item_mod now works on its own. It was only checked when a tag
+		    attribute was also set, so item_mod alone never counted. It is now a
+		    comma-separated list of exact mod names (it was a substring match).
+		  - Installing a mod into armor you are already wearing now counts
+		    straight away. Before, it only counted after re-equipping the armor
+		    or reloading.
+		  - Biome and SCore effect_group requirements are now checked.
+		  - Progress is now the number of matching items and mods currently
+		    worn, so re-equipping the same armor no longer counts it again.
+
 Version: 3.5.8.1508
 	Game Version: v3.5.0 (b16)
 

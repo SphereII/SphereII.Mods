@@ -250,6 +250,9 @@ namespace UAI
 
         public static void TeleportToLeader(Context _context, bool blocked = true)
         {
+            // An NPC group walks after its leader, blocked or not.
+            if (NPCGroups.IsGroupMember(_context.Self)) return;
+
             var leader = EntityUtilities.GetLeaderOrOwner(_context.Self.entityId) as EntityAlive;
             if (leader == null) return;
 

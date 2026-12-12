@@ -1,11 +1,18 @@
-﻿using System.Globalization;
+﻿﻿using System;
 using System.Xml.Linq;
 
 namespace Challenges {
     //             <objective type="WearTags,SCore" item_tags="armorHead"/>
     //             <objective type="WearTags,SCore" item_mod="modGunBarrelExtender"/>
+    //             <objective type="WearTags,SCore" item_mod="modArmorBandolier,modArmorCoolingMesh"/>
     //             <objective type="WearTags,SCore" installable_tags="turretRanged"/>
     //             <objective type="WearTags,SCore" modifier_tags="barrelAttachment"/>
+    //
+    // installable_tags and modifier_tags both match an installed mod's Tags property, its
+    // installable_tags and its modifier_tags. item_mod is a comma-separated list of mod names.
+    // Progress is the number of matching worn items (item_tags) and installed mods currently
+    // worn, re-counted whenever the player's equipment changes, including mods installed into
+    // armor that is already being worn. Progress never goes down.
 
     public class ChallengeObjectiveWearTags : ChallengeObjectiveWear {
         public override ChallengeObjectiveType ObjectiveType =>
@@ -17,6 +24,8 @@ namespace Challenges {
         private string _modifierTags;
         private string _descriptionOverride;
 
+        private Equipment _equipment;
+
         public override string DescriptionText {
             get {
                 if (string.IsNullOrEmpty(_descriptionOverride))
@@ -26,84 +35,98 @@ namespace Challenges {
             }
         }
 
-
         public override void HandleAddHooks() {
-            QuestEventManager.Current.WearItem -= CheckItemMods;
+            HandleRemoveHooks();
+
+            // WearItem only fires when something is equipped; Equipment.OnChanged also fires
+            // when a worn item's mods change.
+            QuestEventManager.Current.WearItem += OnWearItem;
+            _equipment = Owner?.Owner?.Player?.equipment;
+            if (_equipment != null)
+                _equipment.OnChanged += CheckItems;
+
             CheckItems();
-            QuestEventManager.Current.WearItem += CheckItemMods;
         }
 
         public override void HandleRemoveHooks() {
-            QuestEventManager.Current.WearItem -= CheckItemMods;
+            QuestEventManager.Current.WearItem -= OnWearItem;
+            if (_equipment != null)
+            {
+                _equipment.OnChanged -= CheckItems;
+                _equipment = null;
+            }
+        }
+
+        private void OnWearItem(ItemValue itemValue) {
+            CheckItems();
         }
 
         private void CheckItems() {
-            var xui = LocalPlayerUI.GetUIForPrimaryPlayer().xui;
-            foreach (var stack in xui.PlayerEquipment.Equipment.ItemGrid.items)
-            {
-                CheckItemMods(stack.itemValue);
-            }
+            if (Complete) return;
 
+            // Biome and SCore challenge requirements (effect_group) live here. True means not met.
+            if (CheckBaseRequirements()) return;
+
+            var equipment = _equipment ?? Owner?.Owner?.Player?.equipment;
+            if (equipment == null) return;
+
+            var count = 0;
+            for (var i = 0; i < equipment.GetSlotCount(); i++)
+                count += CountMatches(equipment.GetSlotItem(i));
+
+            if (count <= Current) return;
+            Current = Math.Min(count, MaxCount);
             CheckObjectiveComplete();
         }
 
-        private void CheckItemModsTags(ItemValue itemValue) {
-            if (itemValue == null) return;
-            if (itemValue.IsEmpty()) return;
-            FindItemTags(itemValue, _installableTags);
-            FindItemTags(itemValue, _modifierTags);
-        }
+        private int CountMatches(ItemValue itemValue) {
+            if (itemValue == null || itemValue.IsEmpty() || itemValue.ItemClass == null) return 0;
 
-        private void FindItemTags(ItemValue itemValue, string tag) {
-            if (itemValue.ItemClass is not ItemClassModifier itemValueModifier) return;
-            if (string.IsNullOrEmpty(tag)) return;
-            var tags = FastTags<TagGroup.Global>.Parse(tag);
-            if (itemValueModifier.ItemTags.Test_AnySet(tags))
-            {
-                Current++;
-            }
+            var count = 0;
+            if (!string.IsNullOrEmpty(_itemTags) &&
+                itemValue.ItemClass.HasAnyTags(FastTags<TagGroup.Global>.Parse(_itemTags)))
+                count++;
 
-            if (itemValueModifier.InstallableTags.Test_AnySet(tags))
-            {
-                Current++;
-            }
-
-            if (string.IsNullOrEmpty(_itemMod)) return;
-            if (_itemMod.Contains(itemValueModifier.GetItemName()))
-            {
-                Current++;
-            }
-        }
-
-        private void CheckItemMods(ItemValue itemValue) {
-            if (itemValue == null) return;
-            if (itemValue.IsEmpty()) return;
-            if (!string.IsNullOrEmpty(_itemTags))
-            {
-                var fastTags = FastTags<TagGroup.Global>.Parse(_itemTags);
-                if (itemValue.ItemClass.HasAnyTags(fastTags))
-                    Current++;
-            }
-
-            // v3.3: both are raw backing fields and are null when the item has no mod /
-            // cosmetic slots, which is the common case.
+            // Both are null when the item has no mod / cosmetic slots.
             if (itemValue.modifications != null)
             {
-                foreach (var item in itemValue.modifications)
-                {
-                    CheckItemModsTags(item);
-                }
+                foreach (var mod in itemValue.modifications)
+                    if (ModMatches(mod)) count++;
             }
 
             if (itemValue.cosmeticMods != null)
             {
-                foreach (var item in itemValue.cosmeticMods)
-                {
-                    CheckItemModsTags(item);
-                }
+                foreach (var mod in itemValue.cosmeticMods)
+                    if (ModMatches(mod)) count++;
             }
 
-            CheckObjectiveComplete();
+            return count;
+        }
+
+        private bool ModMatches(ItemValue mod) {
+            if (mod == null || mod.IsEmpty()) return false;
+            if (mod.ItemClass is not ItemClassModifier modifier) return false;
+
+            if (TagsMatch(modifier, _installableTags)) return true;
+            if (TagsMatch(modifier, _modifierTags)) return true;
+
+            if (string.IsNullOrEmpty(_itemMod)) return false;
+            var name = modifier.GetItemName();
+            foreach (var entry in _itemMod.Split(','))
+            {
+                if (string.Equals(entry.Trim(), name, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool TagsMatch(ItemClassModifier modifier, string tag) {
+            if (string.IsNullOrEmpty(tag)) return false;
+            var tags = FastTags<TagGroup.Global>.Parse(tag);
+            return modifier.ItemTags.Test_AnySet(tags)
+                   || modifier.InstallableTags.Test_AnySet(tags)
+                   || modifier.ModifierTags.Test_AnySet(tags);
         }
 
         public override void ParseElement(XElement e) {
@@ -127,7 +150,7 @@ namespace Challenges {
             {
                 _modifierTags = e.GetAttribute("modifier_tags");
             }
-            
+
             if (e.HasAttribute("description_override"))
                 _descriptionOverride = e.GetAttribute("description_override");
         }

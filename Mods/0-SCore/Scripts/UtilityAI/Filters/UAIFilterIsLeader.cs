@@ -19,8 +19,9 @@ namespace UAI
 
         public bool Test(Entity target)
         {
-            // If its an SDX entity, do a quick check to see if its hirable or not.
-            if (selfSDX != null && !selfSDX.IsHirable) return false;
+            // If its an SDX entity, do a quick check to see if its hirable or not. An NPC group
+            // follower (a bandit, say) is not hirable but still has a leader to follow.
+            if (selfSDX != null && !selfSDX.IsHirable && !NPCGroups.IsGroupMember(self)) return false;
 
             var myLeader = EntityUtilities.GetLeaderOrOwner(self.entityId);
             if (myLeader == null)
