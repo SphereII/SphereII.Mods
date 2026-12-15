@@ -113,6 +113,25 @@ This release of 0-SCore introduces significant enhancements across several core 
 		  base they no longer stamp a phantom duplicate one cell above, so a
 		  cube declared "1,1,1" now genuinely occupies one cell.
 
+Version: 3.5.11.1859
+	Game Version: v3.5.0 (b16)
+
+	[ Challenges ]
+		- Fixed: the Decapitation objective counted each decapitation twice.
+		- Fixed: the Decapitation objective counted head removals by
+		  someone else (a companion, turret or another player) while you
+		  held the listed item. Only your own kills count now, plus kills
+		  by a trap named in item="".
+		- New: any_limb="true" on the Decapitation objective also counts
+		  kills where the killing blow takes off an arm or a leg. Heads
+		  only is still the default.
+		    <objective type="Decapitation, SCore" count="10" any_limb="true" />
+		- Fixed: the Decapitation objective's default description was
+		  empty when description_override was not set.
+		- Fixed: CraftWithIngredient counted a single craft when several
+		  finished while the workstation was closed. It now multiplies the
+		  ingredient by the number of crafts in the batch.
+
 Version: 3.5.10.1910
 	Game Version: v3.5.0 (b16)
 

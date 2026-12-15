@@ -30,6 +30,14 @@ In an XML configuration file, the challenge might be set up like this:
 
 This configuration defines a challenge where the player must decapitate 2 entities (e.g., zombies) to complete the challenge.
 
+By default only the head counts. Add `any_limb="true"` to also count kills where the killing blow takes off an arm or a leg:
+
+```xml
+<objective type="Decapitation, SCore" count="2" any_limb="true" />
+```
+
+Only kills made by the player count (or by a trap named in `item=""`).
+
 ---
 
 ### Stealth Kill Streak

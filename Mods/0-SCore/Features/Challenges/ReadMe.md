@@ -194,7 +194,8 @@ This objective tracks the number of decapitations performed.
 <objective type="Decapitation, SCore" count="2"/>
 ```
 
-**Explanation**: Counts when the player performs a specified number of decapitations on entities.
+**Explanation**: Counts when the player performs a specified number of decapitations on entities. Add
+`any_limb="true"` to also count kills where the killing blow takes off an arm or a leg.
 
 ### 10\. ChallengeObjectiveEnterPOI
 

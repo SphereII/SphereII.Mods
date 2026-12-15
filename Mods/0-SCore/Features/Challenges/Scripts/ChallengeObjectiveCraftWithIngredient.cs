@@ -49,7 +49,15 @@ namespace Challenges {
             var recipe = CraftingManager.GetRecipe(itemClass.GetItemName());
             if (recipe?.ingredients == null ) return;
             if ( recipe.ingredients.Count == 0) return;
-            
+
+            // The stack can hold several crafts' worth of output. When the workstation UI is open the game
+            // reports each craft on its own, but crafts that finish while it is closed are reported together
+            // on reopen (EntityPlayerLocal.GiveExp -> CraftCompleteData.CraftedItemStack). Work out how many
+            // times the recipe ran so the ingredient count is multiplied correctly. Round up: a partial stack
+            // (inventory full, remainder dropped) is still one craft.
+            var yield = Math.Max(1, recipe.count);
+            var crafts = Math.Max(1, (stack.count + yield - 1) / yield);
+
             foreach (var ingred in recipe.ingredients)
             {
                 var itemName = ingred.itemValue.ItemClass.GetItemName();
@@ -58,7 +66,7 @@ namespace Challenges {
                     var tags = FastTags<TagGroup.Global>.Parse(ingredientTagString);
                     if (ingred.itemValue.ItemClass.HasAnyTags(tags))
                     {
-                        Current += ingred.count;
+                        Current += ingred.count * crafts;
                         CheckObjectiveComplete();
                         continue;
                     }
@@ -67,7 +75,7 @@ namespace Challenges {
                 if (string.IsNullOrEmpty(ingredientString)) continue;
                 if (!string.Equals(itemName, ingredientString, StringComparison.InvariantCultureIgnoreCase)) continue;
 
-                Current += ingred.count;
+                Current += ingred.count * crafts;
                 CheckObjectiveComplete();
 
             }
@@ -94,6 +102,7 @@ namespace Challenges {
             return new ChallengeObjectiveCraftWithIngredient {
                 ingredientString = ingredientString,
                 ingredientTagString = ingredientTagString,
+                LocalizationKey = LocalizationKey,
                 _descriptionOverride = _descriptionOverride
             };
         }
