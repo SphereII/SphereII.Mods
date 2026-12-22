@@ -590,6 +590,7 @@
   "buffLBD_craftingRobotics_ActionCoolDown": 1.0,
   "buffLBD_craftingRobotics_UseCoolDown": 15.0,
   "buffLBD_craftingRobotics_T0RepairCoolDown": 5.0,
+  "buffLBD_craftingRobotics_T0CraftCoolDown": 30.0,
   "buffLBD_craftingSalvageTools_LevelUpCheck": 1.0,
   "buffLBD_craftingSalvageTools_ActionCoolDown": 1.0,
   "buffLBD_craftingSalvageTools_UseCoolDown": 15.0,
@@ -11784,15 +11785,14 @@
      "value_expr": "@$lbd_xp_crafting_base",
      "value": 3.0,
      "runtime": true,
-     "cooldown_buff": "buffLBD_craftingRobotics_T0RepairCoolDown",
-     "cooldown_s": 5.0,
+     "cooldown_buff": "buffLBD_craftingRobotics_T0CraftCoolDown",
+     "cooldown_s": 30.0,
      "cooldown_defined": true,
      "reqs": [
       "ProgressionLevel(progression_name=craftingRobotics, operation=LTE, value=10)",
       "ItemHasTags(tags=T0)",
       "ItemHasTags(tags=roboticsSkill)",
-      "NotHasBuff(buff=buffLBD_craftingRobotics_T0RepairCoolDown)",
-      "!RequirementCraftedItemMatchesCVar, SCore(cvar=$craftingrobotics_lbd_lastitem)"
+      "NotHasBuff(buff=buffLBD_craftingRobotics_T0CraftCoolDown)"
      ]
     },
     {
@@ -11828,6 +11828,66 @@
      "reqs": [
       "NotHasBuff(buff=buffLBD_craftingRobotics_UseCoolDown)"
      ]
+    },
+    {
+     "file": "CraftingSkills/CraftingRobotics.xml",
+     "manager": "buffLBD_IntellectManager",
+     "group": "LBD Crafting Skill - Robotics (Baton Use)",
+     "trigger": "onSelfDamagedOther",
+     "value_expr": "@$lbd_xp_crafting_use_base",
+     "value": 1.0,
+     "runtime": true,
+     "cooldown_buff": "buffLBD_craftingRobotics_UseCoolDown",
+     "cooldown_s": 15.0,
+     "cooldown_defined": true,
+     "reqs": [
+      "NotHasBuff(buff=buffLBD_craftingRobotics_UseCoolDown)"
+     ]
+    },
+    {
+     "file": "CraftingSkills/CraftingRobotics.xml",
+     "manager": "buffLBD_IntellectManager",
+     "group": "LBD Crafting Skill - Robotics (Stun Baton Bonus)",
+     "trigger": "onSelfPrimaryActionRayHit",
+     "value_expr": "2",
+     "value": 2.0,
+     "runtime": false,
+     "cooldown_buff": null,
+     "cooldown_s": null,
+     "cooldown_defined": null,
+     "reqs": [
+      "CompareItemMetaFloat(operation=Equals, value=0, key=charge)",
+      "HasBuff(target=other, buff=buffShocked)"
+     ]
+    },
+    {
+     "file": "CraftingSkills/CraftingRobotics.xml",
+     "manager": "buffLBD_IntellectManager",
+     "group": "LBD Crafting Skill - Robotics (Stun Baton Bonus)",
+     "trigger": "onSelfSecondaryActionRayHit",
+     "value_expr": "2",
+     "value": 2.0,
+     "runtime": false,
+     "cooldown_buff": null,
+     "cooldown_s": null,
+     "cooldown_defined": null,
+     "reqs": [
+      "CompareItemMetaFloat(operation=Equals, value=0, key=charge)",
+      "HasBuff(target=other, buff=buffShocked)"
+     ]
+    },
+    {
+     "file": "CraftingSkills/CraftingRobotics.xml",
+     "manager": "buffLBD_IntellectManager",
+     "group": "LBD Crafting Skill - Robotics (Stun Baton Bonus)",
+     "trigger": "onSelfKilledOther",
+     "value_expr": "2",
+     "value": 2.0,
+     "runtime": false,
+     "cooldown_buff": null,
+     "cooldown_s": null,
+     "cooldown_defined": null,
+     "reqs": []
     }
    ],
    "levelup_buff": "buffLBD_craftingRobotics_LevelUpCheck",
@@ -12438,15 +12498,15 @@
     }
    ],
    "obs": {
-    "award_logs": 6,
-    "award_paths": 6,
+    "award_logs": 10,
+    "award_paths": 10,
     "levelcheck_log": true,
     "success_log": true,
     "fail_log": true
    },
    "group": [
     "buffLBD_IntellectManager",
-    "LBD Crafting Skill - Robotics (Use)"
+    "LBD Crafting Skill - Robotics (Stun Baton Bonus)"
    ],
    "labels": [
     "Crafting Robotics",
@@ -19886,6 +19946,19 @@
      "reqs": [
       "NotHasBuff(buff=buffLBD_perkLockPicking_XPCoolDown)"
      ]
+    },
+    {
+     "file": "General/LockPicking.xml",
+     "manager": "buffLBD_GeneralManager",
+     "group": "Lock Picking",
+     "trigger": "onSelfLockpickBreak",
+     "value_expr": "2",
+     "value": 2.0,
+     "runtime": false,
+     "cooldown_buff": null,
+     "cooldown_s": null,
+     "cooldown_defined": null,
+     "reqs": []
     }
    ],
    "levelup_buff": "buffLBD_perkLockPicking_LevelUpCheck",
@@ -19914,8 +19987,8 @@
     }
    ],
    "obs": {
-    "award_logs": 1,
-    "award_paths": 1,
+    "award_logs": 2,
+    "award_paths": 2,
     "levelcheck_log": true,
     "success_log": true,
     "fail_log": true

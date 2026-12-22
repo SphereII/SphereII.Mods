@@ -30,6 +30,18 @@
             <triggered_effect trigger="onSelfLockpickSuccess" action="AddBuff" buff="buffLBD_perkLockPicking_LevelUpCheck">
                 <requirement name="CVarCompare" cvar="$perklockpicking_lbd_xp" operation="GTE" value="@$perklockpicking_lbd_xptonext"/>
             </triggered_effect>
+
+            <!-- XP Gain: a snapped pick is still practice. Pays less than a success, and each
+                 break costs a lock pick, so breaking on purpose is never the better deal.
+                 A literal value rather than a new Init cvar: Init only runs once per character,
+                 so a new cvar would read 0 on every existing save. -->
+            <triggered_effect trigger="onSelfLockpickBreak" action="LogMessageCVars, SCore" message="LBD DEBUG: Lock Picking - Broken Pick XP (+2)">
+                <requirement name="CVarCompare" cvar="$lbd_debug" operation="GTE" value="1"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfLockpickBreak" action="ModifyCVar" cvar="$perklockpicking_lbd_xp" operation="add" value="2"/>
+            <triggered_effect trigger="onSelfLockpickBreak" action="AddBuff" buff="buffLBD_perkLockPicking_LevelUpCheck">
+                <requirement name="CVarCompare" cvar="$perklockpicking_lbd_xp" operation="GTE" value="@$perklockpicking_lbd_xptonext"/>
+            </triggered_effect>
         </effect_group>
     </append>
 

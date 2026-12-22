@@ -2,20 +2,41 @@
 
 namespace SCore.Features.LearnByDoing.Harmony
 {
-    // Disabled: BlockCompositeTileEntity no longer has EventData_Event in current game build.
-    // TODO: Find the correct class/method to patch for secure loot timer events.
-    // [HarmonyPatch(typeof(BlockCompositeTileEntity), "EventData_Event")]
-    public class BlockSecureLooteventData_Event
+    // The vanilla timed lockpick (the progress bar, used whenever AdvancedLocks is off). Its timer
+    // calls EventData_Event when the lock opens and EventData_BreakEvent when a pick snaps. Neither
+    // raised a MinEvent, so onSelfLockpickSuccess only ever fired from the Advanced Locks minigame
+    // and lockpicking could not gain Learn By Doing XP in vanilla mode.
+    //
+    // With AdvancedLocks on, BlockSecureLootPatch opens the minigame instead and this timer never
+    // starts, so the two paths cannot both fire for the same pick.
+    public class TEFeatureLockPickableEvents
     {
-        public static bool Prefix(BlockCompositeTileEntity __instance, TimerEventData timerData)
+        [HarmonyPatch(typeof(TEFeatureLockPickable))]
+        [HarmonyPatch(nameof(TEFeatureLockPickable.EventData_Event))]
+        public class LockPickSuccess
         {
-            var world = GameManager.Instance.World;
-            var array = (object[])timerData.Data;
-            var vector3i = (Vector3i)array[2];
-            var block = world.GetBlock(vector3i);
-            if (world.GetTileEntity(vector3i) is not TileEntityComposite) return true;
-            OnLootContainerPicked.onLootContainerPicked(block);
-            return true;
+            // Capture the block before DowngradeToUnlockedVariant swaps it, so requirements that test
+            // the target block see the locked container that was actually picked.
+            public static void Prefix(TEFeatureLockPickable __instance, out BlockValue __state)
+            {
+                __state = GameManager.Instance.World.GetBlock(__instance.ToWorldPos());
+            }
+
+            public static void Postfix(TimerEventData _timerData, BlockValue __state)
+            {
+                OnLootContainerPicked.onLootContainerPicked(__state, _timerData?.Data as EntityAlive);
+            }
+        }
+
+        [HarmonyPatch(typeof(TEFeatureLockPickable))]
+        [HarmonyPatch(nameof(TEFeatureLockPickable.EventData_BreakEvent))]
+        public class LockPickBreak
+        {
+            public static void Postfix(TEFeatureLockPickable __instance, TimerEventData _timerData)
+            {
+                var block = GameManager.Instance.World.GetBlock(__instance.ToWorldPos());
+                OnLootContainerPicked.onLockpickBroken(block, _timerData?.Data as EntityAlive);
+            }
         }
     }
 }

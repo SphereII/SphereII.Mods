@@ -519,6 +519,7 @@
     <Compile Include="Harmony\Progression\Progression.cs" />
     <Compile Include="Harmony\Quests\QuestEventManager.cs" />
     <Compile Include="Harmony\Quests\QuestEventManagerGetQuestList.cs" />
+    <Compile Include="Harmony\Quests\QuestRewardEventDataPatch.cs" />
     <Compile Include="Harmony\QuickContinue\QuickContinue.cs" />
     <Compile Include="Harmony\SleeperVolume\SleeperVolumeSpawn.cs" />
     <Compile Include="Harmony\SoundFeatures\AudioClientPlay.cs" />

@@ -116,6 +116,44 @@ This release of 0-SCore introduces significant enhancements across several core 
 Version: 3.5.11.1859
 	Game Version: v3.5.0 (b16)
 
+	[ Quests ]
+		- Fixed: turning in a quest whose rewards include a modded reward
+		  (for example <reward type="GiveBuff, SCore" ... />) threw an
+		  ArgumentOutOfRangeException when Complete was pressed, in
+		  QuestRewardEventData.BaseRewardToRewardData. The game builds an
+		  analytics event for the turn-in and only knows its own reward types.
+		  The turn-in now completes, and the quest_reward analytics event is
+		  not sent for any turn-in that contains a modded reward: mod data is
+		  kept out of the game's analytics. Quests with only vanilla rewards
+		  are logged as before.
+
+	[ MinEvents ]
+		- Fixed: onSelfLockpickSuccess only fired from the Advanced Locks
+		  mini-game. It now also fires when a vanilla timed lockpick succeeds.
+		  The event's Self is the player who picked the lock.
+		- New: onSelfLockpickBreak fires when a lock pick breaks, from either
+		  the vanilla timed lockpick or the Advanced Locks mini-game.
+		    <triggered_effect trigger="onSelfLockpickBreak" action="LogMessage" message="Lock pick broke"/>
+		  See Features/PassiveEffectHooks/Readme.md.
+
+	[ Learn By Doing ]
+		- Lock Picking: XP is now earned with vanilla locks too, not only with
+		  Advanced Locks. A broken lock pick now gives 2 XP.
+		- Crafting Robotics could not level before 11. Until then the pipe
+		  baton is its only recipe, and turrets were its only use path.
+			- Hitting an enemy with any baton gives 1 XP, at most once
+			  every 15 seconds (shared with the turret use path).
+			- Stun baton: a charged shock gives +2 XP, and a kill gives
+			  +2 XP.
+			- Crafting pipe batons back to back pays again. The repeat-craft
+			  check is replaced on the T0 path (to level 10) by a 30 second
+			  craft cooldown. Repairs keep their own 5 second cooldown.
+		- Baton hits and broken lock picks now reset the Robotics and Lock
+		  Picking decay counters.
+
+Version: 3.5.11.1859
+	Game Version: v3.5.0 (b16)
+
 	[ Challenges ]
 		- Fixed: the Decapitation objective counted each decapitation twice.
 		- Fixed: the Decapitation objective counted head removals by

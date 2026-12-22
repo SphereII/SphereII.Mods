@@ -146,7 +146,7 @@ public class XUiC_PickLocking : XUiController {
         if (Lock.IsLockOpened())
         {
             // adding trigger
-            OnLootContainerPicked.onLootContainerPicked(currentBlock);
+            OnLootContainerPicked.onLootContainerPicked(currentBlock, xui.playerUI.entityPlayer);
 
             // TEFeatureLockPickable already swapped the block itself via DowngradeToUnlockedVariant
             // in Update() above - don't also run the generic Block-level downgrade below.

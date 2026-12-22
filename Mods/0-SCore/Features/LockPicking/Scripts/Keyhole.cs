@@ -350,6 +350,9 @@ namespace Lockpicking
                 var itemStack = new ItemStack(item, 1);
                 playerInventory.RemoveItem(itemStack);
                 RefreshLockPicks();
+
+                // Let XML react to a snapped pick (Learn By Doing pays lockpicking XP for it).
+                OnLootContainerPicked.onLockpickBroken(blockValue, player);
             }
 
             if (NumLockPicks > 0)

@@ -43,11 +43,22 @@ Below is a list of the available triggers, their functions, and examples of thei
 
 #### **onSelfLockpickSuccess**
 
-Fires when the player successfully picks a lock. This trigger is also compatible with the "Locks" modlet.
+Fires when the player successfully picks a lock, with both the vanilla timed lockpick and the "Locks" modlet's minigame (AdvancedLocks).
 
 * **Example:**
   ```xml
   <triggered_effect trigger="onSelfLockpickSuccess" action="LogMessage" message="Lock Pick successful"/>
+  ```
+
+-----
+
+#### **onSelfLockpickBreak**
+
+Fires when one of the player's lock picks breaks, with both the vanilla timed lockpick and the "Locks" modlet's minigame (AdvancedLocks).
+
+* **Example:**
+  ```xml
+  <triggered_effect trigger="onSelfLockpickBreak" action="LogMessage" message="Lock pick broke"/>
   ```
 
 -----

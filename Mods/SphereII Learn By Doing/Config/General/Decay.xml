@@ -161,6 +161,7 @@
 
             <!-- Reset Decay Counter on Lock Picking Activity -->
             <triggered_effect trigger="onSelfLockpickSuccess" action="ModifyCVar" cvar="$perklockpicking_decay_counter" operation="set" value="0"/>
+            <triggered_effect trigger="onSelfLockpickBreak" action="ModifyCVar" cvar="$perklockpicking_decay_counter" operation="set" value="0"/>
 
             <!-- Reset Decay Counter on Lucky Looter Activity -->
             <triggered_effect trigger="onSelfCloseLootContainer" action="ModifyCVar" cvar="$perkluckylooter_decay_counter" operation="set" value="0">

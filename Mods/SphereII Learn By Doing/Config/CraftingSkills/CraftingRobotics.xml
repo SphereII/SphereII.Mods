@@ -103,21 +103,22 @@
                  above cannot see them, and below level 11 there is nothing else craftable -
                  vanilla unlocks the T1 recipes for this skill at 11. Pays until then and
                  stops, letting the UnlockedBy paths take over. Scrap is deliberately not
-                 included: craft-then-scrap would loop for double XP. -->
+                 included: craft-then-scrap would loop for double XP.
+                 Crafts here skip the repeat-craft check the other paths use: the pipe baton is
+                 the only recipe in this range, so that check would let it pay once and never
+                 again. buffLBD_craftingRobotics_T0CraftCoolDown (30s) limits queues instead. -->
             <triggered_effect trigger="onSelfItemCrafted" action="LogMessageCVars, SCore" message="LBD DEBUG: Crafting Robotics - Attempting T0 Craft XP (+@$lbd_xp_crafting_base)">
                 <requirement name="ProgressionLevel" progression_name="craftingRobotics" operation="LTE" value="10"/>
                 <requirement name="ItemHasTags" tags="T0"/>
                 <requirement name="ItemHasTags" tags="roboticsSkill"/>
-                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_T0RepairCoolDown"/>
+                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_T0CraftCoolDown"/>
                 <requirement name="CVarCompare" cvar="$lbd_debug" operation="GTE" value="1"/>
-                <requirement name="!RequirementCraftedItemMatchesCVar, SCore" cvar="$craftingrobotics_lbd_lastitem"/>
             </triggered_effect>
             <triggered_effect trigger="onSelfItemCrafted" action="ModifyCVar" cvar="$craftingrobotics_lbd_xp" operation="add" value="@$lbd_xp_crafting_base">
                 <requirement name="ProgressionLevel" progression_name="craftingRobotics" operation="LTE" value="10"/>
                 <requirement name="ItemHasTags" tags="T0"/>
                 <requirement name="ItemHasTags" tags="roboticsSkill"/>
-                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_T0RepairCoolDown"/>
-                <requirement name="!RequirementCraftedItemMatchesCVar, SCore" cvar="$craftingrobotics_lbd_lastitem"/>
+                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_T0CraftCoolDown"/>
             </triggered_effect>
             <triggered_effect trigger="onSelfItemRepaired" action="LogMessageCVars, SCore" message="LBD DEBUG: Crafting Robotics - Attempting T0 Repair XP (+@$lbd_xp_repairing_base)">
                 <requirement name="ProgressionLevel" progression_name="craftingRobotics" operation="LTE" value="10"/>
@@ -134,11 +135,11 @@
                 <requirement name="ItemPercentDamaged, SCore" operation="GTE" value="0.5"/>
                 <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_T0RepairCoolDown"/>
             </triggered_effect>
-            <triggered_effect trigger="onSelfItemCrafted" action="AddBuff" buff="buffLBD_craftingRobotics_T0RepairCoolDown">
+            <triggered_effect trigger="onSelfItemCrafted" action="AddBuff" buff="buffLBD_craftingRobotics_T0CraftCoolDown">
                 <requirement name="ProgressionLevel" progression_name="craftingRobotics" operation="LTE" value="10"/>
                 <requirement name="ItemHasTags" tags="T0"/>
                 <requirement name="ItemHasTags" tags="roboticsSkill"/>
-                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_T0RepairCoolDown"/>
+                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_T0CraftCoolDown"/>
             </triggered_effect>
             <triggered_effect trigger="onSelfItemRepaired" action="AddBuff" buff="buffLBD_craftingRobotics_T0RepairCoolDown">
                 <requirement name="ProgressionLevel" progression_name="craftingRobotics" operation="LTE" value="10"/>
@@ -205,6 +206,9 @@
                 <requirement name="ItemPercentDamaged, SCore" operation="GTE" value="0.5"/>
             </triggered_effect>
             <triggered_effect trigger="onSelfTurretDamagedOther" action="ModifyCVar" cvar="$craftingrobotics_decay_counter" operation="set" value="0"/>
+            <triggered_effect trigger="onSelfDamagedOther" action="ModifyCVar" cvar="$craftingrobotics_decay_counter" operation="set" value="0">
+                <requirement name="HoldingItemHasTags" tags="roboticsSkill"/>
+            </triggered_effect>
             <!-- Practice without making anything: any repair of its items counts (the 50% damage
                  gate above only throttles XP). Reading this skill's magazine counts too; that
                  reset sits on the magazine itself in Config/items.xml. -->
@@ -256,6 +260,103 @@
             </triggered_effect>
 
         </effect_group>
+
+        <!-- Fighting with a baton. Turrets only unlock at level 11, so up to then the pipe baton
+             is the only robotics item there is - and with the turret path above as the only use
+             path, swinging it paid nothing, and crafting alone is a slow climb. Same shape as the Handguns use path:
+             roboticsSkill is the vanilla tag on both batons (and the bots, which are not swung).
+             Shares the turret path's UseCoolDown, so the two together still pay at most 1 XP per
+             15 seconds. -->
+        <effect_group name="LBD Crafting Skill - Robotics (Baton Use)">
+
+            <requirement name="HoldingItemHasTags" tags="roboticsSkill"/>
+
+            <triggered_effect trigger="onSelfDamagedOther" action="LogMessageCVars, SCore"
+                              message="LBD DEBUG: Crafting Robotics - Attempting 'Baton Use' XP (+@$lbd_xp_crafting_use_base)">
+                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_UseCoolDown"/>
+                <requirement name="CVarCompare" cvar="$lbd_debug" operation="GTE" value="1"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfDamagedOther" action="ModifyCVar"
+                              cvar="$craftingrobotics_lbd_xp" operation="add" value="@$lbd_xp_crafting_use_base">
+                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_UseCoolDown"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfDamagedOther" action="AddBuff"
+                              buff="buffLBD_craftingRobotics_UseCoolDown">
+                <requirement name="NotHasBuff" buff="buffLBD_craftingRobotics_UseCoolDown"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfDamagedOther" action="AddBuff"
+                              buff="buffLBD_craftingRobotics_LevelUpCheck">
+                <requirement name="CVarCompare" cvar="$craftingrobotics_lbd_xp" operation="GTE"
+                             value="@$craftingrobotics_lbd_xptonext"/>
+            </triggered_effect>
+
+        </effect_group>
+
+        <!-- Stun baton bonuses, on top of the 1 XP baton use path above.
+
+             Charged shock: the vanilla baton builds a "charge" item meta over several hits, and
+             the hit that takes it to 5 shocks the target (buffShocked) and resets it to 0 - all
+             inside the baton's own effect group. EntityAlive.FireEvent runs the inventory before
+             buffs, so by the time this buff sees the hit the discharge has already happened:
+             charge is 0 and the target carries buffShocked. Any other hit on a living target
+             leaves charge at 1-4. Testing for charge 4 or 5 here would never match.
+
+             Kill: any kill made with a stun baton in hand.
+
+             No cooldown on either. A charged shock takes several hits to build and a kill ends
+             the target, so both throttle themselves. Literal values rather than new Init cvars:
+             Init only runs once per character, so a new cvar would read 0 on existing saves. -->
+        <effect_group name="LBD Crafting Skill - Robotics (Stun Baton Bonus)">
+
+            <requirement name="HoldingItemHasTags" tags="stunBaton"/>
+
+            <triggered_effect trigger="onSelfPrimaryActionRayHit" action="LogMessageCVars, SCore"
+                              message="LBD DEBUG: Crafting Robotics - Stun Baton Charged Shock XP (+2)">
+                <requirement name="CompareItemMetaFloat" operation="Equals" value="0" key="charge"/>
+                <requirement name="HasBuff" target="other" buff="buffShocked"/>
+                <requirement name="CVarCompare" cvar="$lbd_debug" operation="GTE" value="1"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfPrimaryActionRayHit" action="ModifyCVar"
+                              cvar="$craftingrobotics_lbd_xp" operation="add" value="2">
+                <requirement name="CompareItemMetaFloat" operation="Equals" value="0" key="charge"/>
+                <requirement name="HasBuff" target="other" buff="buffShocked"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfSecondaryActionRayHit" action="LogMessageCVars, SCore"
+                              message="LBD DEBUG: Crafting Robotics - Stun Baton Charged Shock XP (+2)">
+                <requirement name="CompareItemMetaFloat" operation="Equals" value="0" key="charge"/>
+                <requirement name="HasBuff" target="other" buff="buffShocked"/>
+                <requirement name="CVarCompare" cvar="$lbd_debug" operation="GTE" value="1"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfSecondaryActionRayHit" action="ModifyCVar"
+                              cvar="$craftingrobotics_lbd_xp" operation="add" value="2">
+                <requirement name="CompareItemMetaFloat" operation="Equals" value="0" key="charge"/>
+                <requirement name="HasBuff" target="other" buff="buffShocked"/>
+            </triggered_effect>
+
+            <triggered_effect trigger="onSelfKilledOther" action="LogMessageCVars, SCore"
+                              message="LBD DEBUG: Crafting Robotics - Stun Baton Kill XP (+2)">
+                <requirement name="CVarCompare" cvar="$lbd_debug" operation="GTE" value="1"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfKilledOther" action="ModifyCVar"
+                              cvar="$craftingrobotics_lbd_xp" operation="add" value="2"/>
+
+            <triggered_effect trigger="onSelfPrimaryActionRayHit" action="AddBuff"
+                              buff="buffLBD_craftingRobotics_LevelUpCheck">
+                <requirement name="CVarCompare" cvar="$craftingrobotics_lbd_xp" operation="GTE"
+                             value="@$craftingrobotics_lbd_xptonext"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfSecondaryActionRayHit" action="AddBuff"
+                              buff="buffLBD_craftingRobotics_LevelUpCheck">
+                <requirement name="CVarCompare" cvar="$craftingrobotics_lbd_xp" operation="GTE"
+                             value="@$craftingrobotics_lbd_xptonext"/>
+            </triggered_effect>
+            <triggered_effect trigger="onSelfKilledOther" action="AddBuff"
+                              buff="buffLBD_craftingRobotics_LevelUpCheck">
+                <requirement name="CVarCompare" cvar="$craftingrobotics_lbd_xp" operation="GTE"
+                             value="@$craftingrobotics_lbd_xptonext"/>
+            </triggered_effect>
+
+        </effect_group>
     </append>
 
 
@@ -288,7 +389,11 @@
       
     </append>
     <append xpath="/buffs">
-        <!-- Shared throttle for the T0 craft and repair paths. -->
+        <!-- Throttle for the T0 repair path. -->
         <buff name="buffLBD_craftingRobotics_T0RepairCoolDown" hidden="true"><duration value="5"/></buff>
+        <!-- Throttle for the T0 craft path. The pipe baton is the only recipe below level 11,
+             so that path has no repeat-craft check (it would pay once and then never again);
+             this longer lockout limits a queue of batons instead: one award per 30 seconds. -->
+        <buff name="buffLBD_craftingRobotics_T0CraftCoolDown" hidden="true"><duration value="30"/></buff>
     </append>
 </configs>

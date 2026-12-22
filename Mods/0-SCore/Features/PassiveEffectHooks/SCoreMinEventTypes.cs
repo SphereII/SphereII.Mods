@@ -9,5 +9,6 @@ public enum SCoreMinEventTypes
     onSelfTurretKilledOther = 207,
     onSelfItemDegrade = 208,
     onSelfRoutineUpdate = 209,
-    onSelfVehiclePostInit = 210
+    onSelfVehiclePostInit = 210,
+    onSelfLockpickBreak = 211
 }
