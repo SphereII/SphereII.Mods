@@ -113,7 +113,18 @@ This release of 0-SCore introduces significant enhancements across several core 
 		  base they no longer stamp a phantom duplicate one cell above, so a
 		  cube declared "1,1,1" now genuinely occupies one cell.
 
-Version: 3.5.11.1859
+Version: 3.5.23.2102
+	Game Version: v3.5.0 (b16)
+
+	[ Fire Manager ]
+		- Fixed: fireclear did not work on a dedicated server. Typed by a
+		  player, it only cleared that player's screen, and the server's next
+		  update brought every fire back. It now runs on the server, which
+		  owns the fires. The server then tells every client to clear its
+		  fires, smoke and lights. Before, clients kept the flames until they
+		  rejoined. Run it from the server console, telnet or as an admin.
+
+Version:3.5.23.2102
 	Game Version: v3.5.0 (b16)
 
 	[ Quests ]

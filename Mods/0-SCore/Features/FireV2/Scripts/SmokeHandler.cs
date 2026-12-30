@@ -48,6 +48,16 @@ public class SmokeHandler : ISmokeHandler
         _events.RaiseSmokeEnded(position);
     }
 
+    /// <summary>Removes every smoke effect this handler is timing.</summary>
+    public void ClearAll()
+    {
+        _expiredBuffer.Clear();
+        _expiredBuffer.AddRange(_smokeTimers.Keys);
+        foreach (var position in _expiredBuffer)
+            RemoveSmoke(position);
+        _expiredBuffer.Clear();
+    }
+
     public void CheckSmokePositions()
     {
         var currentTime = GameManager.Instance.World.GetWorldTime();

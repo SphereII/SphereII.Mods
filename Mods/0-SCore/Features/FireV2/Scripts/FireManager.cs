@@ -468,9 +468,28 @@ catch (Exception ex)
         return _fireHandler.IsPositionCloseToFire(vector3I, maxRange);
     }
 
+    /// <summary>
+    /// Clears every fire. The server owns the fire state, so this belongs on the server: it clears its
+    /// own map and tells every client to clear theirs. On a client it only clears what that client shows.
+    /// </summary>
     public void Reset()
     {
+        if (_fireHandler == null) return;
+
+        ResetLocal();
+
+        var connectionManager = SingletonMonoBehaviour<ConnectionManager>.Instance;
+        if (connectionManager.IsServer)
+            connectionManager.SendPackage(NetPackageManager.GetPackage<NetPackageFireClearAll>().Setup());
+    }
+
+    /// <summary>Clears this machine's fires, smoke and lights without telling anyone.</summary>
+    public void ResetLocal()
+    {
+        if (_fireHandler == null) return;
+
         _fireHandler.Reset();
+        _smokeHandler?.ClearAll();
     }
 
     public bool IsBurning(Vector3i blockPosition)
